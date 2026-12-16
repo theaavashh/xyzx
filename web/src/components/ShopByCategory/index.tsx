@@ -1,10 +1,10 @@
 "use client";
 
-import { memo, useState, useEffect } from "react";
+import { memo, useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchCategories } from "./utils/api";
 import type { Category } from "./types";
 
@@ -57,10 +57,22 @@ function CollectionCard({ category }: CollectionCardProps) {
 
 export default memo(function ShopByCategory() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchCategories().then(setCategories);
   }, []);
+
+  const scroll = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    const cardWidth = card ? card.getBoundingClientRect().width : 280;
+    const styles = window.getComputedStyle(el);
+    const gap = parseFloat(styles.columnGap || styles.gap || '0') || 0;
+    const amount = cardWidth + gap;
+    el.scrollBy({ left: direction === 'left' ? -amount : amount, behavior: 'smooth' });
+  };
 
   if (!categories.length) return null;
 
@@ -80,20 +92,37 @@ export default memo(function ShopByCategory() {
           <h2 className="bound-regular text-xl md:text-2xl lg:text-3xl font-medium text-zinc-900 tracking-wide">
             Shop By Category
           </h2>
-          <p className="mt-1 text-lg text-zinc-600 tracking-wide">
-            Browse our curated collections
-          </p>
         </motion.div>
 
-        <div
-          className="flex gap-2 md:gap-3 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {displayCategories.map((category) => (
-            <div key={category.id} className="flex-shrink-0 w-[75vw] sm:w-[50vw] md:w-[30vw] lg:w-[22vw] snap-start aspect-[3/4]">
-              <CollectionCard category={category} />
-            </div>
-          ))}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => scroll('left')}
+            aria-label="Scroll left"
+            className="absolute left-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white/90 text-zinc-800 shadow-sm transition-colors hover:bg-white md:inline-flex"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scroll('right')}
+            aria-label="Scroll right"
+            className="absolute right-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white/90 text-zinc-800 shadow-sm transition-colors hover:bg-white md:inline-flex"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+
+          <div
+            ref={scrollRef}
+            className="flex gap-2 md:gap-3 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {displayCategories.map((category) => (
+              <div key={category.id} className="flex-shrink-0 w-[75vw] sm:w-[50vw] md:w-[30vw] lg:w-[22vw] snap-start aspect-[3/4]">
+                <CollectionCard category={category} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

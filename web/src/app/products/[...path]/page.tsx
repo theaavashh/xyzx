@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { generateSEOMetadata } from "@/components/SEO";
+import {
+  BreadcrumbListJsonLd,
+  ProductStructuredData,
+} from "@/components/StructuredData";
 import { resolveProductsRoute, type ProductsRoute } from "./data";
 import {
+  buildCrumbs,
   listingTitle,
   plainText,
   resolveImageUrl,
@@ -10,14 +15,12 @@ import {
 import ProductListingView from "./ProductListingView";
 import ProductDetailView from "./ProductDetailView";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rapharch.com";
-
 interface ProductsPageProps {
   params: Promise<{ path: string[] }>;
 }
 
 function routeMetadata(route: ProductsRoute, path: string[]): Metadata {
-  const url = `${SITE_URL}/products/${path.join("/")}`;
+  const routePath = `/products/${path.join("/")}`;
 
   if (route.kind === "product") {
     const { product } = route;
@@ -27,15 +30,20 @@ function routeMetadata(route: ProductsRoute, path: string[]): Metadata {
         plainText(product.shortDescription || product.description) || undefined,
       image:
         resolveImageUrl(product.images?.[0] || product.thumbnail) || undefined,
-      url,
+      path: routePath,
     });
   }
 
-  const title = listingTitle(route.genderSlug, route.categorySlug);
+  const title = route.category?.metaTitle || listingTitle(route.genderSlug, route.categorySlug);
+  const description =
+    route.category?.metaDescription ||
+    `Browse ${listingTitle(route.genderSlug, route.categorySlug)} at RaphArch — premium fashion, footwear and accessories with fast shipping and easy returns.`;
+
   return generateSEOMetadata({
     title,
-    description: `Browse ${title} at RaphArch — premium fashion, footwear and accessories with fast shipping and easy returns.`,
-    url,
+    description,
+    keywords: route.category?.keywords ?? undefined,
+    path: routePath,
   });
 }
 
@@ -66,21 +74,45 @@ export default async function ProductsCatchAllPage({
 
   if (!route) notFound();
 
+  const routePath = `/products/${path.join("/")}`;
+
   if (route.kind === "product") {
+    const crumbs = buildCrumbs(path);
     return (
-      <ProductDetailView
-        product={route.product}
-        path={path}
-        related={route.related}
-      />
+      <>
+        <ProductStructuredData product={route.product} path={path} />
+        <BreadcrumbListJsonLd
+          items={[
+            { name: "Home", href: "/" },
+            { name: "Products", href: "/products" },
+            ...crumbs.map((crumb) => ({ name: crumb.label, href: crumb.href })),
+            { name: route.product.name },
+          ]}
+        />
+        <ProductDetailView
+          product={route.product}
+          path={path}
+          related={route.related}
+        />
+      </>
     );
   }
 
+  const crumbs = buildCrumbs(path);
   return (
-    <ProductListingView
-      key={path.join("/")}
-      path={path}
-      initialProducts={route.products}
-    />
+    <>
+      <BreadcrumbListJsonLd
+        items={[
+          { name: "Home", href: "/" },
+          { name: "Products", href: "/products" },
+          ...crumbs.map((crumb) => ({ name: crumb.label, href: crumb.href })),
+        ]}
+      />
+      <ProductListingView
+        key={path.join("/")}
+        path={path}
+        initialProducts={route.products}
+      />
+    </>
   );
 }

@@ -32,7 +32,13 @@ function AboutSectionContent() {
   }, []);
 
   const displayData = data || {
-    quote: 'Crafted with intention, designed for the modern wardrobe. Every piece tells a story of quality and timeless style.',
+    quote: `Handcrafted in Nepal, Loved in Australia
+
+Proudly Nepalese-owned, our brand brings the beauty of Nepalese craftsmanship to Australia. Every piece in our collection is carefully handcrafted in Nepal, celebrating the skills, creativity, and traditions of local artisans.
+
+Made with passion, dedication, and attention to detail, our clothing represents more than just fashion — it tells a story of Nepalese heritage and craftsmanship. From the hands of talented makers in Nepal to our customers across Australia, we bring authentic handmade fashion closer to you.
+
+Made in Nepal. Handcrafted with love. Proudly shared in Australia.`,
     ctaText: 'Our Story',
     ctaUrl: '/about',
     isActive: true,
@@ -41,27 +47,26 @@ function AboutSectionContent() {
   if (!displayData.isActive) return null;
 
   return (
-    <section className="py-20 md:py-32 px-6 bg-[#F7F6F3]">
-      <div className="max-w-3xl mx-auto text-center">
-        <motion.p
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="text-lg md:text-2xl leading-relaxed text-neutral-800 font-light"
-        >
-          &ldquo;{displayData.quote}&rdquo;
-        </motion.p>
-
+    <section className="bg-white px-6 py-10 md:py-10">
+      <div className="mx-auto max-w-4xl">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.3, ease: 'easeOut' }}
+          transition={{ duration: 0.7, ease: 'easeOut' }}
+          className="flex flex-col items-center text-center"
         >
+          <div className="mb-8 h-px w-12 bg-zinc-300" />
+          <div className="max-w-3xl space-y-5 text-base font-light leading-relaxed text-zinc-700 md:text-lg">
+            {displayData.quote.split(/\n\s*\n/).map((paragraph, index) => (
+              <p key={index} className={index === 0 ? "text-xl font-medium leading-snug text-zinc-900 md:text-3xl" : ""}>
+                {paragraph}
+              </p>
+            ))}
+          </div>
           <a
             href={displayData.ctaUrl}
-            className="inline-block mt-10 px-8 py-3 text-zinc-600 text-sm uppercase tracking-widest underline underline-offset-4 hover:text-black transition-colors duration-300"
+            className="mt-10 inline-flex items-center rounded-full bg-zinc-900 px-8 py-3 text-xs font-medium uppercase tracking-[0.2em] text-white transition-colors duration-300 hover:bg-zinc-700"
           >
             {displayData.ctaText}
           </a>

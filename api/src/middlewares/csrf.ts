@@ -16,7 +16,11 @@ const CSRF_EXEMPT_PATHS = [
   '/auth/verify-otp',
   '/auth/resend-otp',
   '/auth/verify-credentials',
+  // Outbound Stripe/ Square webhooks are server-to-server: they carry no
+  // session cookie, so they are CSRF-immune, but exempt them explicitly so the
+  // intent is visible and a future cookie change can't break deliveries.
   '/public/',
+  '/webhooks/',
 ];
 
 /**

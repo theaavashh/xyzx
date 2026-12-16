@@ -71,9 +71,9 @@ export default function ShippingPage() {
 
         {pageContent && (
           <section className="pt-10 border-t border-black/10">
-            <h2 className="bound-regular text-2xl sm:text-3xl text-zinc-900 mb-6">
+            <h1 className="bound-regular text-2xl sm:text-3xl text-zinc-900 mb-6">
               {pageTitle || 'Shipping & Delivery'}
-            </h2>
+            </h1>
             <div
               className="text-zinc-600 prose prose-lg max-w-none prose-headings:text-zinc-900 prose-p:text-zinc-600 prose-li:text-zinc-600 prose-strong:text-zinc-600"
               dangerouslySetInnerHTML={{ __html: pageContent }}

@@ -30,6 +30,7 @@ export default function CookieConsentModal() {
     Cookies.set('cookie_consent', JSON.stringify(consentData), {
       expires: 365,
     });
+    window.dispatchEvent(new CustomEvent('cookie-consent-changed'));
     setIsVisible(false);
   };
 

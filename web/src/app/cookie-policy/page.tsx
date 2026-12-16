@@ -45,14 +45,14 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'Cookie Policy',
       description:
         'Learn about how RaphArch uses cookies and similar technologies.',
-      url: `${process.env.NEXT_PUBLIC_SITE_URL}/cookie-policy`,
+      path: '/cookie-policy',
     });
   }
 
   return generateSEOMetadata({
     title: page.metaTitle || page.title,
     description: page.metaDescription || `Read ${page.title} for RaphArch.`,
-    url: `${process.env.NEXT_PUBLIC_SITE_URL}/cookie-policy`,
+    path: '/cookie-policy',
   });
 }
 

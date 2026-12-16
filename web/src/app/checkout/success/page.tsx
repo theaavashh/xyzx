@@ -1,3 +1,12 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { generateSEOMetadata } from '@/components/SEO';
+
+export const metadata: Metadata = generateSEOMetadata({
+  title: 'Payment Successful',
+  noIndex: true,
+});
+
 export default function CheckoutSuccessPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
@@ -32,12 +41,12 @@ export default function CheckoutSuccessPage() {
         </p>
 
         <div className="space-y-4">
-          <a
+          <Link
             href="/"
             className="block w-full bg-red-600 text-white py-3 px-4 rounded-md font-medium hover:bg-red-700 transition-colors"
           >
             Continue Shopping
-          </a>
+          </Link>
 
           <a
             href="/orders"

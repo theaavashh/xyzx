@@ -14,9 +14,10 @@ export default memo(function DualCardSection() {
 
   return (
     <section className="py-8 bg-[#F7F6F3]">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4">
         <DualCardGrid cards={section.cards} />
       </div>
     </section>
   );
 });
+

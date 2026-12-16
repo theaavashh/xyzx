@@ -46,12 +46,15 @@ export const notifyNewOrder = async (order: Order): Promise<void> => {
 
       const company = {
         name: settings?.siteName || 'RaphArch',
-        location: process.env.INVOICE_LOCATION || 'Melbourne',
-        address: [settings?.address, settings?.city].filter(Boolean).join(', '),
+        location: process.env.INVOICE_LOCATION || 'Kawana Shopping World',
+        address:
+          [settings?.address, settings?.city].filter(Boolean).join(', ') ||
+          process.env.INVOICE_ADDRESS ||
+          'Shop 504, 119 Point Cartwright Drive, Buddina, QLD 4575',
         phone: settings?.phone || process.env.SITE_PHONE || '',
         email: settings?.email || '',
         website: settings?.siteUrl || '',
-        abn: process.env.INVOICE_ABN || '',
+        abn: process.env.INVOICE_ABN || '15 700 917 522',
         bank:
           process.env.INVOICE_BSB && process.env.INVOICE_ACCOUNT
             ? {

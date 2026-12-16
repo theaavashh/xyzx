@@ -21,7 +21,7 @@ export const metadata: Metadata = generateSEOMetadata({
     'refunds',
     'return items',
   ],
-  url: `${process.env.NEXT_PUBLIC_SITE_URL}/returns-exchanges`,
+  path: '/returns-exchanges',
 });
 
 export default function ReturnsExchangesPage() {

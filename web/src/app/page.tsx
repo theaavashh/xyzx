@@ -10,9 +10,13 @@ import ShortDescription from '@/components/ShortDescription';
 import { CategoryGrid } from '@/components/CategoryGrid';
 import Navbar from '@/components/Navbar';
 import NewIn from '@/components/NewIn';
+import ChristmasBanner from '@/components/ChristmasBanner';
+import BannerCategoryScroll from '@/components/BannerCategoryScroll';
 import TwoImageGrid from '@/components/TwoImageGrid';
 import ThreeImageGrid from '@/components/ThreeImageGrid';
 import WomenItems from '@/components/WomenItems';
+import BrandHero from '@/components/BrandHero';
+import CategoryCards from '@/components/CategoryCards';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import AboutSection from '@/components/AboutSection';
 import { generateSEOMetadata } from '@/components/SEO';
@@ -29,7 +33,6 @@ import {
 export const revalidate = 300;
 
 export const metadata: Metadata = generateSEOMetadata({
-  title: 'Premium Fashion & Footwear',
   description:
     'Shop the latest in premium fashion, sneakers, and accessories at RaphArch. Discover high-quality streetwear, athletic footwear, and exclusive collections with fast shipping.',
   keywords: [
@@ -41,7 +44,7 @@ export const metadata: Metadata = generateSEOMetadata({
     'clothing',
     'accessories',
   ],
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com',
+  path: '/',
   type: 'website',
 });
 
@@ -56,27 +59,32 @@ export default function Home() {
         <div className="relative">
           <Navbar />
           <HeroSection />
-          <ShortDescription />         
+          <ShortDescription />
         </div>
         <CategoryGrid />
+        <CategoryCards />
+        <ChristmasBanner />
         <NewIn />
-         <EditorialSection />
-          <ShopByCategory />
-          <CategoryTileGrid />
+        <EditorialSection />
+        <ShopByCategory />
+        <CategoryTileGrid />
         <Hero />
         <WomenItems />
-       
+         <BannerCategoryScroll />
 
-        <TwoImageGrid />
-        <ThreeImageGrid />
-       
-        <DualCardSection />
-         <AboutSection />
+         {/* <BrandHero /> */}
+
+
+        {/* <TwoImageGrid /> */}
+        {/*<ThreeImageGrid /> */}
+
+        {/* <DualCardSection /> */}
+        <AboutSection />
         {/* <VisitOurStore /> */}
-         <PromotionalBanner />
-          <Feature />
-          <FooterSocial /> 
-          <NewsletterSignup />
+        <PromotionalBanner />
+        <Feature />
+        <FooterSocial />
+        <NewsletterSignup />
 
 
       </div>

@@ -240,7 +240,6 @@ export default function ProductsTable({
                   <td className="px-4 py-4">
                     <div className="flex flex-col">
                       <span className="text-base font-medium text-gray-900">{product.name}</span>
-                      <span className="text-sm text-gray-400 font-mono">{product.sku || product.productCode || '—'}</span>
                     </div>
                   </td>
                   <td className="px-4 py-4">
@@ -305,9 +304,7 @@ export default function ProductsTable({
                         {product.material && (
                           <span className="shrink-0">{product.material}</span>
                         )}
-                        <span className="text-gray-400">
-                          {new Date(product.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </span>
+
                       </span>
                       <span className="flex items-center gap-1 ml-auto">
                         <button

@@ -170,9 +170,18 @@ export const createOrder: RequestHandler = asyncHandler(
 
     // Stock deduction is now synchronous — if it fails, cancel the order
     const stockResult = await inventoryRepository.deductStockForOrder(
-      items.map((item: { productId: string; quantity: number }) => ({
+      items.map((item: {
+        productId: string;
+        quantity: number;
+        variantId?: string;
+        size?: string;
+        color?: string;
+      }) => ({
         productId: item.productId,
         quantity: item.quantity,
+        variantId: item.variantId,
+        size: item.size,
+        color: item.color,
       })),
       order.id,
       'ONLINE',

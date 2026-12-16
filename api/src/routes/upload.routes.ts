@@ -6,6 +6,8 @@ import {
   storeUpload,
   categoryUpload,
   categoryGridUpload,
+  categoryCardUpload,
+  brandHeroUpload,
   heroSlideUpload,
   imageGridUpload,
   featuredSectionUpload,
@@ -19,6 +21,8 @@ import {
   uploadCategoryImage,
   uploadStoreImage,
   uploadCategoryGridImage,
+  uploadCategoryCardImage,
+  uploadBrandHeroImage,
   uploadHeroSlideImage,
   uploadImageGridImage,
   uploadFeaturedSectionImage,
@@ -77,6 +81,8 @@ const wrapMulter = (mw: any) => (req: Request, res: Response, next: NextFunction
 
 router.post('/hero-slide', authenticateToken, requireAdmin, wrapMulter(heroSlideUpload.single('file')), uploadHeroSlideImage);
 router.post('/category-grid', authenticateToken, requireAdmin, wrapMulter(categoryGridUpload.single('file')), uploadCategoryGridImage);
+router.post('/category-card', authenticateToken, requireAdmin, wrapMulter(categoryCardUpload.single('file')), uploadCategoryCardImage);
+router.post('/brand-hero', authenticateToken, requireAdmin, wrapMulter(brandHeroUpload.single('file')), uploadBrandHeroImage);
 router.post('/image-grid', authenticateToken, requireAdmin, wrapMulter(imageGridUpload.single('file')), uploadImageGridImage);
 router.post('/category', authenticateToken, requireAdmin, wrapMulter(categoryUpload.single('file')), uploadCategoryImage);
 router.post('/store', authenticateToken, requireAdmin, wrapMulter(storeUpload.single('file')), uploadStoreImage);

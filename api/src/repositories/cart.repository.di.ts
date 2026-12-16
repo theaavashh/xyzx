@@ -2,69 +2,123 @@ import { Prisma } from '@prisma/client';
 import { ICartRepository, CartItemInput, CartWithItems, CART_REPOSITORY_TOKEN } from '../interfaces/repositories/cart.repository.js';
 import { PrismaClient } from '@prisma/client';
 
+const cartInclude = {
+  items: {
+    include: {
+      product: {
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          images: true,
+          slug: true,
+          productVariants: {
+            select: {
+              color: true,
+              size: true,
+              price: true,
+            },
+          },
+        },
+      },
+    },
+  },
+} satisfies Prisma.CartInclude;
+
+const isUniqueViolation = (err: unknown): boolean =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+
 export const createCartRepository = (prisma: PrismaClient): ICartRepository => {
   const findOrCreateCart = async (
     sessionId: string,
     userId?: string | null,
   ): Promise<CartWithItems> => {
-    let cart = await prisma.cart.findFirst({
-      where: userId ? { userId } : { sessionId },
-      include: {
-        items: {
-          include: {
-            product: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                images: true,
-                slug: true,
-                productVariants: {
-                  select: {
-                    color: true,
-                    size: true,
-                    price: true,
-                  },
-                },
+    if (userId) {
+      const [userCart, sessionCart] = await Promise.all([
+        prisma.cart.findFirst({ where: { userId }, include: cartInclude }),
+        prisma.cart.findFirst({ where: { sessionId }, include: cartInclude }),
+      ]);
+
+      if (userCart && sessionCart && userCart.id !== sessionCart.id && !sessionCart.userId) {
+        // Merge the guest session cart into the logged-in user's cart.
+        for (const item of sessionCart.items) {
+          await prisma.cartItem.upsert({
+            where: {
+              cartId_productId_size_color: {
+                cartId: userCart.id,
+                productId: item.productId,
+                size: item.size ?? '',
+                color: item.color ?? '',
               },
             },
-          },
-        },
-      },
-    });
+            update: {
+              quantity: { increment: item.quantity },
+            },
+            create: {
+              cartId: userCart.id,
+              productId: item.productId,
+              quantity: item.quantity,
+              size: item.size ?? '',
+              color: item.color ?? '',
+            },
+          });
+        }
+        await prisma.cart.delete({ where: { id: sessionCart.id } });
+        const merged = await prisma.cart.findUnique({
+          where: { id: userCart.id },
+          include: cartInclude,
+        });
+        if (merged) {
+          return merged as unknown as CartWithItems;
+        }
+      }
 
-    if (!cart) {
-      cart = await prisma.cart.create({
+      if (userCart) {
+        return userCart as unknown as CartWithItems;
+      }
+
+      if (sessionCart) {
+        // Claim the guest cart for this user instead of creating a duplicate.
+        const claimed = await prisma.cart.update({
+          where: { id: sessionCart.id },
+          data: { userId },
+          include: cartInclude,
+        });
+        return claimed as unknown as CartWithItems;
+      }
+    } else {
+      const sessionCart = await prisma.cart.findFirst({
+        where: { sessionId },
+        include: cartInclude,
+      });
+      if (sessionCart) {
+        return sessionCart as unknown as CartWithItems;
+      }
+    }
+
+    try {
+      const created = await prisma.cart.create({
         data: {
           sessionId,
           userId: userId || null,
         },
-        include: {
-          items: {
-            include: {
-              product: {
-                select: {
-                  id: true,
-                  name: true,
-                  price: true,
-                  images: true,
-                  slug: true,
-                  productVariants: {
-                    select: {
-                      color: true,
-                      size: true,
-                      price: true,
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        include: cartInclude,
       });
+      return created as unknown as CartWithItems;
+    } catch (err) {
+      // Concurrent request created the cart first; reuse it.
+      if (!isUniqueViolation(err)) {
+        throw err;
+      }
+      const existing = await prisma.cart.findFirst({
+        where: userId ? { userId } : { sessionId },
+        include: cartInclude,
+      });
+      if (existing) {
+        return existing as unknown as CartWithItems;
+      }
+      throw err;
     }
-
-    return cart as unknown as CartWithItems;
   };
 
   const addToCart = async (
@@ -128,7 +182,10 @@ export const createCartRepository = (prisma: PrismaClient): ICartRepository => {
     sessionId: string,
     userId?: string | null,
   ): Promise<CartWithItems> => {
-    await prisma.cartItem.delete({ where: { id: cartItemId } });
+    const cart = await findOrCreateCart(sessionId, userId);
+    await prisma.cartItem.deleteMany({
+      where: { id: cartItemId, cartId: cart.id },
+    });
     return findOrCreateCart(sessionId, userId);
   };
 
@@ -153,7 +210,12 @@ export const createCartRepository = (prisma: PrismaClient): ICartRepository => {
       return findOrCreateCart(fromSessionId, toUserId);
     }
 
+    // findOrCreateCart claims/merges the session cart into the user cart,
+    // so the session cart and user cart may already be the same record.
     const userCart = await findOrCreateCart(fromSessionId, toUserId);
+    if (sessionCart.id === userCart.id) {
+      return userCart;
+    }
 
     for (const item of sessionCart.items) {
       await prisma.cartItem.upsert({
@@ -161,8 +223,8 @@ export const createCartRepository = (prisma: PrismaClient): ICartRepository => {
           cartId_productId_size_color: {
             cartId: userCart.id,
             productId: item.productId,
-            size: (item.size ?? null) as string,
-            color: (item.color ?? null) as string,
+            size: item.size ?? '',
+            color: item.color ?? '',
           },
         },
         update: {
@@ -172,8 +234,8 @@ export const createCartRepository = (prisma: PrismaClient): ICartRepository => {
           cartId: userCart.id,
           productId: item.productId,
           quantity: item.quantity,
-          size: item.size ?? null,
-          color: item.color ?? null,
+          size: item.size ?? '',
+          color: item.color ?? '',
         },
       });
     }

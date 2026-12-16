@@ -11,11 +11,13 @@ interface NewInCardProps {
 }
 
 function getMinVariantPrice(product: NewInProduct): number {
-  if (!product.variants?.length) return product.price;
+  const basePrice = Number(product.price);
+  if (Number.isFinite(basePrice) && basePrice > 0) return basePrice;
+  if (!product.variants?.length) return 0;
   const variantPrices = product.variants
-    .filter(v => typeof v.price === 'number')
-    .map(v => v.price!);
-  return variantPrices.length > 0 ? Math.min(...variantPrices) : product.price;
+    .filter((v) => typeof v.price === 'number' && (v.price as number) > 0)
+    .map((v) => v.price as number);
+  return variantPrices.length > 0 ? Math.min(...variantPrices) : 0;
 }
 
 function getVariantOriginalPrice(product: NewInProduct): number | null {
@@ -51,7 +53,7 @@ export const NewInCard = memo(function NewInCard({
           {!imgError ? (
             <>
               <Image
-                src={isHovered && product.hoverImage ? product.hoverImage : product.image}
+                src={product.image}
                 alt={product.name}
                 fill
                 priority={priority}
@@ -59,6 +61,17 @@ export const NewInCard = memo(function NewInCard({
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 45vw, 22vw"
                 onError={() => setImgError(true)}
               />
+              {product.hoverImage && product.hoverImage !== product.image && (
+                <Image
+                  src={product.hoverImage}
+                  alt={product.name}
+                  fill
+                  className={`object-cover transition-opacity duration-500 ${
+                    isHovered ? "opacity-100" : "opacity-0"
+                  }`}
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 45vw, 22vw"
+                />
+              )}
             </>
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-100">

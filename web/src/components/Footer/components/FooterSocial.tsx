@@ -25,20 +25,15 @@ export function FooterSocial() {
       <h3 className="bound-regular text-lg lg:text-xl font-extrabold text-zinc-900 mb-3 swansea">
         Follow Us
       </h3>
-      <div className="flex items-center justify-center gap-4">
-        {socialLinks.map((social) => (
-          <a
-            key={social.name}
-            href={social.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-zinc-600 hover:opacity-60 transition-opacity"
-            aria-label={social.name}
-          >
-            <social.icon className="w-5 h-5" />
-          </a>
-        ))}
-      </div>
+      <a
+        href="https://www.instagram.com/rapharch.official/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center justify-center gap-2 text-zinc-700 hover:opacity-70 transition-opacity"
+      >
+        <span className="text-sm font-medium">rapharch.official</span>
+        <Instagram className="w-5 h-5" />
+      </a>
     </div>
   );
 }

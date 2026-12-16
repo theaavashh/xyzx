@@ -5,7 +5,7 @@ import { generateSEOMetadata } from '@/components/SEO';
 export const metadata: Metadata = generateSEOMetadata({
   title: 'Page Not Found',
   description: 'The page you are looking for does not exist.',
-  url: `${process.env.NEXT_PUBLIC_SITE_URL}/404`,
+  noIndex: true,
 });
 
 export default function NotFoundPage() {
@@ -19,7 +19,7 @@ export default function NotFoundPage() {
           Lost at sea?
         </h1>
         <p className="text-zinc-600 text-lg font-medium mt-5 mb-3">
-          The page you're looking for might be out of reach.
+          The page you&apos;re looking for might be out of reach.
         </p>
         <p className="text-zinc-600 text-lg mb-8 font-medium">
           Let us guide you back to the artistry and heritage of Rapharch

@@ -17,7 +17,7 @@ COPY . .
 
 ENV DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy
 
-RUN npx prisma generate
+RUN pnpm exec prisma generate
 
 RUN pnpm build
 

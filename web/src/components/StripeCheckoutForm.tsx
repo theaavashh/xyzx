@@ -81,7 +81,7 @@ const CheckoutForm = forwardRef<CheckoutFormRef, CheckoutFormProps>(
               Processing Payment...
             </span>
           ) : (
-            `Pay ${total.toLocaleString("en-US", { style: "currency", currency: "USD" })}`
+            `Pay ${total.toLocaleString("en-AU", { style: "currency", currency: "AUD" })}`
           )}
         </button>
       </div>

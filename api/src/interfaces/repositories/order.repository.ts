@@ -63,7 +63,17 @@ export interface IOrderRepository {
     billingZip?: string;
     notes?: string;
     paymentMethod?: string;
-    items: Array<{ productId: string; quantity: number; price: number }>;
+    stripePaymentIntentId?: string | null;
+    paymentStatus?: string;
+    paidAt?: Date | null;
+    items: Array<{
+      productId: string;
+      quantity: number;
+      price: number;
+      variantId?: string | null;
+      size?: string | null;
+      color?: string | null;
+    }>;
   }): Promise<Order>;
 
   updateOrderStatus(
@@ -74,7 +84,15 @@ export interface IOrderRepository {
 
   cancelOrder(id: string, reason?: string): Promise<OrderWithRelations>;
 
-  getOrderItems(orderId: string): Promise<Array<{ productId: string; quantity: number }>>;
+  getOrderItems(orderId: string): Promise<
+    Array<{
+      productId: string;
+      quantity: number;
+      variantId?: string | null;
+      size?: string | null;
+      color?: string | null;
+    }>
+  >;
 
   existsById(id: string): Promise<boolean>;
 

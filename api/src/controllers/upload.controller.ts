@@ -88,6 +88,8 @@ const categoryUpload = createUploadMiddleware('category', 'category', 5);
 
 const heroSlideUpload = createUploadMiddleware('hero-slide', 'hero-slide', 10);
 const categoryGridUpload = createUploadMiddleware('category-grid', 'category-grid', 10);
+const categoryCardUpload = createUploadMiddleware('category-card', 'category-card', 10);
+const brandHeroUpload = createUploadMiddleware('brand-hero', 'brand-hero', 10);
 const imageGridUpload = createUploadMiddleware('image-grid', 'image-grid', 10);
 const featuredSectionUpload = createUploadMiddleware('featured-section', 'featured-section', 10);
 const salesBannerUpload = createUploadMiddleware('sales-banner', 'sales-banner', 10);
@@ -131,6 +133,8 @@ export const uploadCategoryImage: RequestHandler = handleUpload('category');
 export const uploadStoreImage: RequestHandler = handleUpload('store');
 export const uploadHeroSlideImage: RequestHandler = handleUpload('hero-slide');
 export const uploadCategoryGridImage: RequestHandler = handleUpload('category-grid');
+export const uploadCategoryCardImage: RequestHandler = handleUpload('category-card');
+export const uploadBrandHeroImage: RequestHandler = handleUpload('brand-hero');
 export const uploadImageGridImage: RequestHandler = handleUpload('image-grid');
 export const uploadFeaturedSectionImage: RequestHandler = handleUpload('featured-section');
 export const uploadSalesBannerImage: RequestHandler = handleUpload('sales-banner');
@@ -142,7 +146,7 @@ export const uploadThreeImageGridImage: RequestHandler = handleUpload('three-ima
 export const uploadCategoryTileGridImage: RequestHandler = handleUpload('category-tile-grid');
 export const uploadWomenItemsImage: RequestHandler = handleUpload('women-items');
 
-export { heroBannerUpload, storeUpload, categoryUpload, heroSlideUpload, categoryGridUpload, imageGridUpload, featuredSectionUpload, salesBannerUpload, editorialUpload, dualCardUpload, followSectionUpload, productUpload, threeImageGridUpload, categoryTileGridUpload, womenItemsUpload };
+export { heroBannerUpload, storeUpload, categoryUpload, heroSlideUpload, categoryGridUpload, categoryCardUpload, brandHeroUpload, imageGridUpload, featuredSectionUpload, salesBannerUpload, editorialUpload, dualCardUpload, followSectionUpload, productUpload, threeImageGridUpload, categoryTileGridUpload, womenItemsUpload };
 
 export const genericUpload = createUploadMiddleware('general', 'file', 10);
 

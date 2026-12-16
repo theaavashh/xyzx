@@ -142,9 +142,19 @@ export const createOrderRepository = (prisma: PrismaClient, cacheService: ICache
     billingZip?: string;
     notes?: string;
     paymentMethod?: string;
-    items: Array<{ productId: string; quantity: number; price: number }>;
+    stripePaymentIntentId?: string | null;
+    paymentStatus?: string;
+    paidAt?: Date | null;
+    items: Array<{
+      productId: string;
+      quantity: number;
+      price: number;
+      variantId?: string | null;
+      size?: string | null;
+      color?: string | null;
+    }>;
   }): Promise<Order> => {
-    return prisma.$transaction(async (tx) => {
+    const order = await prisma.$transaction(async (tx) => {
       const order = await tx.order.create({
         data: {
           orderNumber: data.orderNumber,
@@ -170,16 +180,21 @@ export const createOrderRepository = (prisma: PrismaClient, cacheService: ICache
           billingState: data.billingState,
           billingCountry: data.billingCountry,
           billingZip: data.billingZip,
-          notes: data.notes,
-          paymentMethod: data.paymentMethod,
-          paymentStatus: 'PENDING',
-        },
-      });
+        notes: data.notes,
+        paymentMethod: data.paymentMethod,
+        stripePaymentIntentId: data.stripePaymentIntentId ?? null,
+        paymentStatus: data.paymentStatus ?? 'PENDING',
+        paidAt: data.paidAt ?? null,
+      },
+    });
 
       await tx.orderItem.createMany({
         data: data.items.map((item) => ({
           orderId: order.id,
           productId: item.productId,
+          variantId: item.variantId ?? null,
+          size: item.size ?? null,
+          color: item.color ?? null,
           quantity: item.quantity,
           price: item.price,
         })),
@@ -187,6 +202,9 @@ export const createOrderRepository = (prisma: PrismaClient, cacheService: ICache
 
       return order;
     });
+
+    await invalidateCache();
+    return order;
   };
 
   const updateOrderStatus = async (
@@ -221,14 +239,25 @@ export const createOrderRepository = (prisma: PrismaClient, cacheService: ICache
 
   const getOrderItems = async (
     orderId: string,
-  ): Promise<Array<{ productId: string; quantity: number }>> => {
+  ): Promise<
+    Array<{
+      productId: string;
+      quantity: number;
+      variantId?: string | null;
+      size?: string | null;
+      color?: string | null;
+    }>
+  > => {
     const items = await prisma.orderItem.findMany({
       where: { orderId },
-      select: { productId: true, quantity: true },
+      select: { productId: true, quantity: true, variantId: true, size: true, color: true },
     });
     return items.map((item) => ({
       productId: item.productId as string,
       quantity: item.quantity,
+      variantId: item.variantId,
+      size: item.size,
+      color: item.color,
     }));
   };
 

@@ -18,11 +18,11 @@ function CategoryGridComponent() {
 
   return (
     <section className="w-full bg-[#F7F6F3] mt-5 overflow-hidden">
-      <div className="flex md:grid md:grid-cols-4 gap-[3px] md:gap-[4px] overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 pr-4 sm:pr-6 lg:pr-8 ml-4 sm:ml-6 lg:ml-8" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+      <div className="flex md:grid md:grid-cols-4 gap-3 md:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 pr-4 sm:pr-6 lg:pr-8 ml-4 sm:ml-6 lg:ml-8" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
         {categories.map((category, index) => (
           <div
             key={`${category.title}-${index}`}
-            className="flex-shrink-0 w-[70vw] sm:w-[45vw] md:w-auto aspect-[4/5] md:aspect-auto md:h-[500px] relative overflow-hidden snap-start"
+            className="w-[85vw] flex-shrink-0 snap-start sm:w-[45vw] md:w-auto"
           >
             <CategoryCard
               category={category}

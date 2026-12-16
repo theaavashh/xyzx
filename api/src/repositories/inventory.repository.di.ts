@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { IInventoryRepository, StockUpdateData, InventoryLogEntry, VariantInventoryRow, InventoryStats, INVENTORY_REPOSITORY_TOKEN } from '../interfaces/repositories/inventory.repository.js';
+import { IInventoryRepository, StockUpdateData, InventoryLogEntry, VariantInventoryRow, InventoryStats, OrderStockItem, INVENTORY_REPOSITORY_TOKEN } from '../interfaces/repositories/inventory.repository.js';
 import { ICacheService } from '../interfaces/services/cache.service.js';
 import { PrismaClient } from '@prisma/client';
 
@@ -68,19 +68,85 @@ export const createInventoryRepository = (prisma: PrismaClient, cacheService: IC
     return { previousQuantity, newQuantity };
   };
 
+  const resolveVariantForItem = async (
+    item: OrderStockItem,
+  ): Promise<{ id: string; quantity: number } | null> => {
+    if (item.variantId) {
+      const variant = await prisma.productVariant.findFirst({
+        where: { id: item.variantId, productId: item.productId },
+        select: { id: true, quantity: true },
+      });
+      if (variant) return variant;
+    }
+
+    const size = item.size || undefined;
+    const color = item.color || undefined;
+    if (!size && !color) return null;
+
+    const variants = await prisma.productVariant.findMany({
+      where: { productId: item.productId, isActive: true },
+      select: { id: true, size: true, color: true, quantity: true },
+    });
+
+    const match = variants.find(
+      (v) =>
+        (!color || (v.color && v.color.toLowerCase() === color.toLowerCase())) &&
+        (!size || (v.size && v.size.toLowerCase() === size.toLowerCase())),
+    );
+
+    return match ? { id: match.id, quantity: match.quantity } : null;
+  };
+
   const deductStockForOrder = async (
-    items: Array<{ productId: string; quantity: number }>,
+    items: OrderStockItem[],
     orderId: string,
     source: 'ONLINE' | 'STORE' = 'ONLINE',
   ): Promise<{ success: boolean; failedItem?: string }> => {
     for (const item of items) {
       const product = await prisma.product.findUnique({
         where: { id: item.productId },
-        select: { id: true, quantity: true, manageStock: true, trackQuantity: true },
+        select: { id: true, name: true, quantity: true, manageStock: true, trackQuantity: true },
       });
 
       if (!product || !product.manageStock || !product.trackQuantity) continue;
 
+      const variant = await resolveVariantForItem(item);
+
+      if (variant) {
+        // Variant-level stock: only deduct if this variant has enough quantity
+        const result = await prisma.$executeRaw`
+          UPDATE product_variants
+          SET quantity = GREATEST(0, quantity - ${item.quantity})
+          WHERE id = ${variant.id}
+            AND quantity >= ${item.quantity}
+        `;
+
+        if (result === 0) {
+          return { success: false, failedItem: product.name };
+        }
+
+        const updated = await prisma.productVariant.findUnique({
+          where: { id: variant.id },
+          select: { quantity: true },
+        });
+
+        await prisma.inventoryLog.create({
+          data: {
+            productId: item.productId,
+            variantId: variant.id,
+            changeType: 'STOCK_DEDUCTED',
+            quantity: -item.quantity,
+            previousQuantity: variant.quantity,
+            newQuantity: updated?.quantity ?? 0,
+            source,
+            orderId,
+            reason: `Order ${orderId}`,
+          },
+        });
+        continue;
+      }
+
+      // No variant matched — fall back to product-level stock
       const result = await prisma.$executeRaw`
         UPDATE products
         SET quantity = GREATEST(0, quantity - ${item.quantity})
@@ -91,7 +157,7 @@ export const createInventoryRepository = (prisma: PrismaClient, cacheService: IC
       `;
 
       if (result === 0) {
-        return { success: false, failedItem: item.productId };
+        return { success: false, failedItem: product.name };
       }
 
       const updated = await prisma.product.findUnique({
@@ -118,7 +184,7 @@ export const createInventoryRepository = (prisma: PrismaClient, cacheService: IC
   };
 
   const restoreStockForOrder = async (
-    items: Array<{ productId: string; quantity: number }>,
+    items: OrderStockItem[],
     orderId: string,
     reason: string = 'Order cancelled',
   ): Promise<void> => {
@@ -129,6 +195,36 @@ export const createInventoryRepository = (prisma: PrismaClient, cacheService: IC
       });
 
       if (!product || !product.manageStock) continue;
+
+      const variant = await resolveVariantForItem(item);
+
+      if (variant) {
+        await prisma.$executeRaw`
+          UPDATE product_variants
+          SET quantity = quantity + ${item.quantity}
+          WHERE id = ${variant.id}
+        `;
+
+        const updated = await prisma.productVariant.findUnique({
+          where: { id: variant.id },
+          select: { quantity: true },
+        });
+
+        await prisma.inventoryLog.create({
+          data: {
+            productId: item.productId,
+            variantId: variant.id,
+            changeType: 'STOCK_RETURNED',
+            quantity: item.quantity,
+            previousQuantity: variant.quantity,
+            newQuantity: updated?.quantity ?? variant.quantity + item.quantity,
+            source: 'RETURN',
+            orderId,
+            reason,
+          },
+        });
+        continue;
+      }
 
       await prisma.$executeRaw`
         UPDATE products

@@ -80,14 +80,14 @@ export async function generateMetadata(): Promise<Metadata> {
       title: DEFAULT_TITLE,
       description:
         "Read RaphArch's return policy to learn how to return items, start an exchange, and get a refund.",
-      url: `${process.env.NEXT_PUBLIC_SITE_URL}/return-policy`,
+      path: '/return-policy',
     });
   }
 
   return generateSEOMetadata({
     title: page.metaTitle || page.title,
     description: page.metaDescription || `Read ${page.title} for RaphArch.`,
-    url: `${process.env.NEXT_PUBLIC_SITE_URL}/return-policy`,
+    path: '/return-policy',
   });
 }
 

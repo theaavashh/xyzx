@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import './globals.css';
 import { CartProvider } from '@/contexts/CartContext';
 import CookieConsentModal from '@/components/CookieConsentModal';
@@ -9,6 +10,9 @@ import { AuthProvider } from '@/contexts/AuthContextTanStack';
 import { BannerHeightProvider } from '@/contexts/BannerHeightContext';
 import { LenisProvider } from '@/components/LenisProvider';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
+import MetaPixel from '@/components/MetaPixel';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: {
@@ -36,33 +40,30 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com'),
-  alternates: {
-    canonical: '/',
-  },
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com',
-    title: 'RaphArch - Premium Fashion',
+    url: SITE_URL,
+    title: `${SITE_NAME} - Premium Fashion`,
     description:
       'Discover the latest in premium fashion, footwear, and accessories at RaphArch',
-    siteName: 'RaphArch',
+    siteName: SITE_NAME,
     images: [
       {
-        url: '/raphard-logo.png',
+        url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'RaphArch - Premium Fashion & Footwear',
+        alt: `${SITE_NAME} - Premium Fashion & Footwear`,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'RaphArch - Premium Fashion & Footwear',
+    title: `${SITE_NAME} - Premium Fashion & Footwear`,
     description:
       'Discover the latest in premium fashion, footwear, and accessories at RaphArch',
-    images: ['/raphard-logo.png'],
+    images: ['/og-image.png'],
   },
   robots: {
     index: true,
@@ -74,10 +75,6 @@ export const metadata: Metadata = {
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
-  },
-  verification: {
-    google: 'your-google-verification-code',
-    yandex: 'your-yandex-verification-code',
   },
 };
 
@@ -96,22 +93,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="RaphArch" />
-
-        {/* Preconnect to external domains for performance */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link rel="preconnect" href="https://cdn.shopify.com" />
-        <link rel="preconnect" href="https://www.google-analytics.com" />
-
-        {/* DNS prefetch for performance */}
-        <link rel="dns-prefetch" href="//fonts.googleapis.com" />
-        <link rel="dns-prefetch" href="//fonts.gstatic.com" />
-        <link rel="dns-prefetch" href="//cdn.shopify.com" />
-        <link rel="dns-prefetch" href="//www.google-analytics.com" />
 
         {/* Favicon and icons */}
         <link rel="icon" href="/favicon.ico" />
@@ -144,6 +125,11 @@ export default function RootLayout({
                 {/* <WhatsAppButton /> */}
                 <CookieConsentModal />
                 <ServiceWorkerRegister />
+                {/* Both read useSearchParams, which Next requires under Suspense. */}
+                <Suspense fallback={null}>
+                  <GoogleAnalytics />
+                  <MetaPixel />
+                </Suspense>
               </CartProvider>
             </AuthProvider>
           </BannerHeightProvider>

@@ -174,6 +174,7 @@ export function useProducts(params: {
 }) {
   return useQuery({
     queryKey: [PRODUCTS_KEY, params],
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
       const queryParams: Record<string, unknown> = {
         page: params.page,

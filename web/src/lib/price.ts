@@ -8,12 +8,17 @@ export interface PricedProduct {
 }
 
 /**
- * Price to display: the lowest priced variant when variants are priced,
- * otherwise the product price (a variant price of 0 means "not priced yet").
+ * Price to display: use base product price first; if not present,
+ * fall back to the lowest priced variant.
  */
 export function effectivePrice(product: PricedProduct): number {
+  const basePrice = Number(product.price);
+  if (Number.isFinite(basePrice) && basePrice > 0) {
+    return basePrice;
+  }
+
   const prices = (product.variants ?? [])
     .map((v) => v.price)
     .filter((p): p is number => typeof p === "number" && p > 0);
-  return prices.length > 0 ? Math.min(...prices) : product.price;
+  return prices.length > 0 ? Math.min(...prices) : 0;
 }

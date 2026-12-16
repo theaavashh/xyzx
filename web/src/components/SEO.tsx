@@ -1,56 +1,67 @@
 import type { Metadata } from 'next';
 import { serializeJsonLd } from '@/lib/sanitize';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
+
+const DEFAULT_DESCRIPTION =
+  'Discover the latest in premium fashion, footwear, and accessories at RaphArch. Shop our collection of high-quality sneakers, clothing, and more with fast shipping and easy returns.';
 
 interface SEOProps {
   title?: string;
   description?: string;
-  keywords?: string[];
+  keywords?: string[] | string;
+  /** Absolute URL or site-relative path (e.g. `/faq`). Defaults to the home page OG image. */
   image?: string;
-  url?: string;
+  /** Site-relative path used for the canonical URL and OG URL, e.g. `/faq`. `/` for home. */
+  path?: string;
   type?: 'website' | 'article';
   noIndex?: boolean;
 }
 
-export function generateSEOMetadata(props: SEOProps = {}): Metadata {
-  const {
-    title,
-    description,
-    keywords = [],
-    image = '/raphard-logo.png',
-    url = process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com',
-    type = 'website',
-    noIndex = false,
-  } = props;
+function absoluteUrl(urlOrPath: string): string {
+  if (/^https?:\/\//.test(urlOrPath)) return urlOrPath;
+  return new URL(urlOrPath, SITE_URL).toString();
+}
 
-  const fullTitle = title
-    ? `${title} | RaphArch`
-    : 'RaphArch - Premium Fashion & Footwear';
+export function generateSEOMetadata({
+  title,
+  description,
+  keywords = [],
+  image = '/og-image.png',
+  path,
+  type = 'website',
+  noIndex = false,
+}: SEOProps = {}): Metadata {
+  const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} - Premium Fashion & Footwear`;
+  const canonical = path ? absoluteUrl(path) : undefined;
+  const ogImage = absoluteUrl(image);
+  const desc = description || DEFAULT_DESCRIPTION;
+  const keywordsValue = Array.isArray(keywords)
+    ? keywords.join(', ')
+    : typeof keywords === 'string'
+      ? keywords
+      : '';
 
   return {
-    title: fullTitle,
-    description:
-      description ||
-      'Discover the latest in premium fashion, footwear, and accessories at RaphArch. Shop our collection of high-quality sneakers, clothing, and more with fast shipping and easy returns.',
-    keywords: keywords.join(', '),
-    authors: [{ name: 'RaphArch' }],
-    creator: 'RaphArch',
-    publisher: 'RaphArch',
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com'),
-    alternates: {
-      canonical: url,
-    },
+    // `absolute` bypasses the root layout's `%s | RaphArch` template, which
+    // would otherwise append a second " | RaphArch".
+    title: { absolute: fullTitle },
+    description: desc,
+    keywords: keywordsValue,
+    authors: [{ name: SITE_NAME }],
+    creator: SITE_NAME,
+    publisher: SITE_NAME,
+    metadataBase: new URL(SITE_URL),
+    alternates: canonical ? { canonical } : undefined,
     openGraph: {
       type,
       locale: 'en_US',
-      url,
+      url: canonical,
       title: fullTitle,
-      description:
-        description ||
-        'Discover the latest in premium fashion, footwear, and accessories at RaphArch',
-      siteName: 'RaphArch',
+      description: desc,
+      siteName: SITE_NAME,
       images: [
         {
-          url: image,
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: fullTitle,
@@ -60,10 +71,8 @@ export function generateSEOMetadata(props: SEOProps = {}): Metadata {
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
-      description:
-        description ||
-        'Discover the latest in premium fashion, footwear, and accessories at RaphArch',
-      images: [image],
+      description: desc,
+      images: [ogImage],
     },
     robots: {
       index: !noIndex,

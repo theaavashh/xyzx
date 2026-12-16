@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { NewInProduct, NewInVariant } from './types';
 import { NewInCard } from './components/NewInCard';
 
@@ -39,7 +40,7 @@ async function fetchNewInProducts(): Promise<NewInProduct[]> {
         price: displayPrice,
         originalPrice: hasVariantDiscount ? variantOriginal : p.originalPrice ?? undefined,
         image: p.thumbnail || p.images?.[0] || '',
-        hoverImage: p.thumbnail || p.images?.[0] || '',
+        hoverImage: p.images?.[1] || p.images?.[0] || '',
         badge: p.isNew ? 'New' : p.isOnSale ? 'Sale' : undefined,
         colors: (p.selectedColors || [])?.map((c: string) => ({ name: c, hex: c })),
         patterns: (p.selectedPatterns || [])?.map((name: string) => ({ name })),
@@ -54,10 +55,22 @@ async function fetchNewInProducts(): Promise<NewInProduct[]> {
 
 export default function NewIn() {
   const [products, setProducts] = useState<NewInProduct[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchNewInProducts().then(setProducts);
   }, []);
+
+  const scroll = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    const cardWidth = card ? card.getBoundingClientRect().width : 280;
+    const styles = window.getComputedStyle(el);
+    const gap = parseFloat(styles.columnGap || styles.gap || '0') || 0;
+    const amount = cardWidth + gap;
+    el.scrollBy({ left: direction === 'left' ? -amount : amount, behavior: 'smooth' });
+  };
 
   if (!products.length) return null;
 
@@ -67,20 +80,37 @@ export default function NewIn() {
         <h2 className="bound-regular text-xl md:text-2xl lg:text-3xl font-medium text-zinc-900 tracking-wide">
           New Arrival
         </h2>
-        <p className="mt-1 text-base text-zinc-600 tracking-wide">
-          Freshly curated pieces, just for you
-        </p>
       </div>
 
-      <div
-        className="flex gap-1 overflow-x-auto scrollbar-hide scroll-smooth px-4 sm:px-6 lg:px-8 pb-4"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        {products.map((product) => (
-          <div key={product.id} className="flex-shrink-0 w-[48vw] sm:w-[45vw] md:w-[30vw] lg:w-[22vw] max-w-sm">
-            <NewInCard product={product} priority={false} />
-          </div>
-        ))}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => scroll('left')}
+          aria-label="Scroll left"
+          className="absolute left-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white/90 text-zinc-800 shadow-sm transition-colors hover:bg-white md:inline-flex"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => scroll('right')}
+          aria-label="Scroll right"
+          className="absolute right-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white/90 text-zinc-800 shadow-sm transition-colors hover:bg-white md:inline-flex"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          className="flex gap-1 overflow-x-auto scrollbar-hide scroll-smooth px-4 sm:px-6 lg:px-8 pb-4"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          {products.map((product) => (
+            <div key={product.id} className="flex-shrink-0 w-[48vw] sm:w-[45vw] md:w-[30vw] lg:w-[22vw] max-w-sm">
+              <NewInCard product={product} priority={false} />
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

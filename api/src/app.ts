@@ -38,6 +38,14 @@ const isProduction = process.env.NODE_ENV === 'production';
 const isUnlimitedPath = (req: Request) =>
   req.path.startsWith('/api/v1/public/') || req.path.startsWith('/uploads/');
 
+/**
+ * Inbound webhooks. They are authenticated by HMAC rather than by IP, and
+ * Square requires a 2xx within 10 seconds — so slowDown (which adds 500ms per
+ * request past the 10th) would push deliveries past that deadline and trigger
+ * pointless redeliveries. The hard rate limit still applies as a backstop.
+ */
+const isWebhookPath = (req: Request) => req.path.startsWith('/api/v1/webhooks/');
+
 // In development the storefront (SSR + browser) shares one IP with the API, so
 // the limiter throttles the whole site; only rate limit real traffic.
 const skipRateLimit = (req: Request) => !isProduction || isUnlimitedPath(req);
@@ -58,7 +66,7 @@ const speedLimiter = slowDown({
   windowMs: 15 * 60 * 1000,
   delayAfter: 10,
   delayMs: () => 500,
-  skip: skipRateLimit,
+  skip: (req) => skipRateLimit(req) || isWebhookPath(req),
 });
 
 const publicLimiter = rateLimit({
@@ -155,6 +163,13 @@ app.use(
     limit: '10mb',
     strict: true,
     type: 'application/json',
+    // Keep the exact bytes for webhook signature verification. Stripe's
+    // constructEvent and Square's HMAC check both require the raw body;
+    // without this they only ever see a re-serialized object and reject
+    // every delivery.
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    },
   }),
 );
 

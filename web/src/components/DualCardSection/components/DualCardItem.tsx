@@ -11,6 +11,8 @@ interface DualCardItemProps {
   index: number;
 }
 
+const STATIC_IMAGE = '/banner.png';
+
 export const DualCardItem = ({ card, index }: DualCardItemProps) => {
   return (
     <motion.div
@@ -20,9 +22,9 @@ export const DualCardItem = ({ card, index }: DualCardItemProps) => {
       transition={{ duration: 0.6, delay: index * 0.1 }}
       className="group"
     >
-      <Link href={card.link} className="block relative aspect-[3/4] sm:aspect-[4/5] overflow-hidden bg-gray-100">
+      <Link href={card.link} className="block relative aspect-[3/4] sm:aspect-[4/5] md:aspect-[4/5] lg:aspect-auto lg:min-h-[620px] overflow-hidden bg-gray-100">
         <Image
-          src={card.src}
+          src={STATIC_IMAGE}
           alt={card.label}
           fill
           unoptimized
@@ -30,7 +32,7 @@ export const DualCardItem = ({ card, index }: DualCardItemProps) => {
         />
       </Link>
       <div className="mt-4 text-left space-y-3">
-        <h3 className="text-sm sm:text-lg font-normal text-zinc-600  tracking-wide">
+        <h3 className="text-sm sm:text-md font-normal text-zinc-600  tracking-wide">
           {card.label}
         </h3>
         <Link

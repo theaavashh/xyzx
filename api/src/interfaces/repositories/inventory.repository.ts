@@ -47,6 +47,14 @@ export interface InventoryStats {
   recentChanges: InventoryLogEntry[];
 }
 
+export interface OrderStockItem {
+  productId: string;
+  quantity: number;
+  variantId?: string | null;
+  size?: string | null;
+  color?: string | null;
+}
+
 export interface IInventoryRepository {
   getStock(productId: string): Promise<number>;
 
@@ -56,13 +64,13 @@ export interface IInventoryRepository {
   ): Promise<{ previousQuantity: number; newQuantity: number }>;
 
   deductStockForOrder(
-    items: Array<{ productId: string; quantity: number }>,
+    items: OrderStockItem[],
     orderId: string,
     source: 'ONLINE' | 'STORE'
   ): Promise<{ success: boolean; failedItem?: string }>;
 
   restoreStockForOrder(
-    items: Array<{ productId: string; quantity: number }>,
+    items: OrderStockItem[],
     orderId: string,
     reason?: string
   ): Promise<void>;

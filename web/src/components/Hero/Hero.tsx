@@ -32,12 +32,22 @@ const slideVariants = {
   },
 };
 
+const HARDCODED_SLIDES: Slide[] = [
+  {
+    title: 'Dress in Style',
+    subtitle: 'Summer Wear',
+    image: '/tops-collection-desktop.jpeg',
+    imageMobile: '/top-collection-mobile.jpeg',
+    alt: 'RaphArch summer collection banner',
+  },
+];
+
 export default function Hero({
   autoPlayInterval = 2000,
 }: {
   autoPlayInterval?: number;
 }) {
-  const [loadedSlides, setLoadedSlides] = useState<Slide[]>([]);
+  const [loadedSlides, setLoadedSlides] = useState<Slide[]>(HARDCODED_SLIDES);
   const [current, setCurrent] = useState(0);
   const slides = loadedSlides;
   const [isAnimating, setIsAnimating] = useState(false);
@@ -46,9 +56,8 @@ export default function Hero({
   const touchStartRef = useRef<number | null>(null);
 
   useEffect(() => {
-    fetchHeroSlides().then((data) => {
-      if (data.length > 0) setLoadedSlides(data);
-    });
+    // Temporarily using hardcoded hero slide data.
+    setLoadedSlides(HARDCODED_SLIDES);
   }, []);
 
   const totalSlides = slides.length;
@@ -109,7 +118,7 @@ export default function Hero({
 
   return (
     <section
-              className="relative w-full min-h-[60dvh] sm:min-h-[65vh] overflow-hidden bg-black"
+              className="relative w-full aspect-[4/5] sm:aspect-[4/3] lg:aspect-[16/7] overflow-hidden bg-black"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -136,37 +145,10 @@ export default function Hero({
         </motion.div>
       </AnimatePresence>
 
-      <div className="absolute inset-0 bg-black/18 z-10" />
+    
 
-      <div
-        className="absolute z-20 flex flex-col items-center px-6 sm:px-10 lg:px-16 max-w-7xl text-center"
-        style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
-      >
-        <AnimatePresence mode="wait">
-          <HeroContent
-            key={`text-${current}`}
-            title={slides[current].title}
-            subtitle={slides[current].subtitle}
-          />
-        </AnimatePresence>
+     
 
-      </div>
-
-      {totalSlides > 1 && (
-        <HeroProgress
-          total={totalSlides}
-          current={current}
-          isPaused={isPaused}
-          duration={autoPlayInterval}
-        />
-      )}
-
-      <Link
-        href="/products"
-        className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 text-white px-7 py-3 rounded-xs font-semibold text-sm sm:text-base uppercase tracking-wider bg-transparent hover:bg-white hover:text-zinc-600 transition-all duration-300"
-      >
-        Shop Collection
-      </Link>
     </section>
   );
 }

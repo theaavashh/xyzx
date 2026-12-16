@@ -49,6 +49,9 @@ const buildWhereClause = (
       { name: { contains: searchLower } },
       { description: { contains: searchLower } },
       { sku: { contains: searchLower } },
+      { productCode: { contains: searchLower } },
+      { slug: { contains: searchLower } },
+      { category: { name: { contains: searchLower } } },
     ];
   }
   if (filters.slug) where.slug = filters.slug;

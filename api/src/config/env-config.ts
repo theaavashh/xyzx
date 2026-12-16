@@ -37,6 +37,17 @@ export interface StripeConfig {
   webhookSecret: string;
 }
 
+export interface SquareConfig {
+  accessToken: string;
+  environment: 'sandbox' | 'production';
+  baseUrl: string;
+  webhookSignatureKey: string;
+  notificationUrl: string;
+  locationId: string;
+  currency: string;
+  apiVersion: string;
+}
+
 export interface EmailConfig {
   host: string;
   port: number;
@@ -119,6 +130,32 @@ export const getStripeConfig = (): StripeConfig => ({
   secretKey: process.env.STRIPE_SECRET_KEY || '',
   webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
 });
+
+const SQUARE_BASE_URLS = {
+  sandbox: 'https://connect.squareupsandbox.com',
+  production: 'https://connect.squareup.com',
+} as const;
+
+export const getSquareConfig = (): SquareConfig => {
+  const environment = process.env.SQUARE_ENV === 'production' ? 'production' : 'sandbox';
+
+  return {
+    accessToken: process.env.SQUARE_ACCESS_TOKEN || '',
+    environment,
+    baseUrl: SQUARE_BASE_URLS[environment],
+    webhookSignatureKey: process.env.SQUARE_WEBHOOK_SIGNATURE_KEY || '',
+    notificationUrl: process.env.SQUARE_NOTIFICATION_URL || '',
+    locationId: process.env.SQUARE_LOCATION_ID || '',
+    currency: process.env.SQUARE_CURRENCY || 'USD',
+    apiVersion: process.env.SQUARE_API_VERSION || '2026-09-16',
+  };
+};
+
+/**
+ * True when a token is present. Callers that only *receive* webhooks still work
+ * without it; callers that push stock to Square must check this first.
+ */
+export const isSquareConfigured = (): boolean => Boolean(getSquareConfig().accessToken);
 
 export const getEmailConfig = (): EmailConfig => ({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',

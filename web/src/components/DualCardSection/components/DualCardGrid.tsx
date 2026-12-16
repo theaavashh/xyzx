@@ -12,7 +12,7 @@ export const DualCardGrid = memo(function DualCardGrid({ cards }: DualCardGridPr
   if (cards.length < 2) return null;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-4">
       {cards.map((card, index) => (
         <DualCardItem key={card.id} card={card} index={index} />
       ))}

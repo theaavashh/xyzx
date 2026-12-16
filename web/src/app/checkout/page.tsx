@@ -69,6 +69,7 @@ export default function CheckoutPage() {
   const stripeRef = useRef<CheckoutFormRef>(null);
 
   const [clientSecret, setClientSecret] = useState("");
+  const [paymentIntentId, setPaymentIntentId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [paymentError, setPaymentError] = useState("");
 
@@ -102,7 +103,7 @@ export default function CheckoutPage() {
       apartment: "",
       city: "",
       postalCode: "",
-      country: "Nepal",
+      country: "AU",
       deliveryMethod: "delivery",
       shippingMethod: "standard",
       createAccount: false,
@@ -113,7 +114,7 @@ export default function CheckoutPage() {
   const deliveryMethod = watch("deliveryMethod");
   const shippingMethod = watch("shippingMethod");
   const email = watch("email");
-  const shipping = subtotal > 100 ? 0 : deliveryMethod === "pickup" ? 0 : shippingMethod === "express" ? 12.99 : 10;
+  const shipping = 0;
   const tax = subtotal * 0.08;
   const discount = appliedCoupon?.discountAmount || 0;
   const total = Math.max(0, subtotal + shipping + tax - discount);
@@ -137,16 +138,17 @@ export default function CheckoutPage() {
       try {
         setIsLoading(true);
         setPaymentError("");
-        const data = await api.post<{ success: boolean; data: { clientSecret: string } }>(
+        const data = await api.post<{ success: boolean; data: { clientSecret: string; paymentIntentId?: string } }>(
           "/api/v1/payments/create-payment-intent",
           {
             amount: total,
-            currency: "usd",
+            currency: "aud",
             metadata: { email: email || "guest@example.com", items: items.length },
           },
         );
         if (data.success) {
           setClientSecret(data.data.clientSecret);
+          if (data.data.paymentIntentId) setPaymentIntentId(data.data.paymentIntentId);
         }
       } catch (error) {
         setPaymentError(
@@ -175,16 +177,17 @@ export default function CheckoutPage() {
         shipping,
         discount: discount,
         total,
-        currency: "USD",
+        currency: "AUD",
         shippingName: `${formData.firstName} ${formData.lastName}`.trim(),
         shippingEmail: formData.email,
         shippingPhone: formData.phone || undefined,
         shippingAddress: [formData.address, formData.apartment].filter(Boolean).join(", "),
         shippingCity: formData.city || "",
         shippingState: "",
-        shippingCountry: formData.country || "Nepal",
+        shippingCountry: formData.country || "AU",
         shippingZip: formData.postalCode || "",
         paymentMethod: "stripe",
+        paymentIntentId: paymentIntentId || undefined,
         couponCode: appliedCoupon?.code || undefined,
         couponId: appliedCoupon?.id || undefined,
         notes: appliedCoupon ? `Coupon applied: ${appliedCoupon.code} (-$${discount.toFixed(2)})` : undefined,
@@ -192,6 +195,8 @@ export default function CheckoutPage() {
           productId: item.productId,
           quantity: item.quantity,
           price: item.price,
+          size: item.size || undefined,
+          color: item.color || undefined,
         })),
       };
 
@@ -224,6 +229,7 @@ export default function CheckoutPage() {
       if (response.success) {
         setAppliedCoupon(response.data);
         setClientSecret("");
+        setPaymentIntentId("");
         toast.success(`Coupon "${response.data.code}" applied! You save $${response.data.discountAmount.toFixed(2)}`);
       }
     } catch (err: unknown) {
@@ -240,6 +246,7 @@ export default function CheckoutPage() {
     setCouponCode("");
     setCouponError("");
     setClientSecret("");
+    setPaymentIntentId("");
     toast.success("Coupon removed");
   };
 
@@ -398,11 +405,11 @@ export default function CheckoutPage() {
                       <div>
                         <label className={labelClass}>Country / Region</label>
                         <select {...register("country")} className={`w-full px-4 py-3.5 border rounded-xl bg-white text-sm text-zinc-600 focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-black transition-colors ${errors.country?.message ? "border-red-400" : "border-neutral-200"}`}>
+                          <option value="AU">Australia</option>
                           <option value="Nepal">Nepal</option>
                           <option value="US">United States</option>
                           <option value="UK">United Kingdom</option>
                           <option value="CA">Canada</option>
-                          <option value="AU">Australia</option>
                           <option value="TH">Thailand</option>
                         </select>
                         {errors.country && <p className={errorClass}>{errors.country.message}</p>}
@@ -468,7 +475,7 @@ export default function CheckoutPage() {
                             </div>
                           </div>
                         </div>
-                        <span className="text-sm font-medium text-zinc-600">{subtotal > 100 ? "Free" : "$10.00"}</span>
+                        <span className="text-sm font-medium text-zinc-600">Free</span>
                       </label>
                       <label className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${shippingMethod === "express" ? "border-black bg-neutral-50 shadow-sm" : "border-neutral-200 hover:border-neutral-300"}`}>
                         <div className="flex items-center gap-3">
@@ -478,7 +485,7 @@ export default function CheckoutPage() {
                             <div className="text-xs text-neutral-400 mt-0.5">2-3 business days</div>
                           </div>
                         </div>
-                        <span className="text-sm font-medium text-zinc-600">$12.99</span>
+                        <span className="text-sm font-medium text-zinc-600">Free</span>
                       </label>
                     </div>
                   </div>
@@ -582,10 +589,8 @@ export default function CheckoutPage() {
                   {couponError && <p className="text-xs text-red-500">{couponError}</p>}
 
                   <div className="flex justify-between text-sm">
-                    <span className="text-neutral-500">
-                      {shipping === 0 ? "Shipping" : deliveryMethod === "pickup" ? "Shipping" : shippingMethod === "express" ? "Express Delivery" : "Standard Shipping"}
-                    </span>
-                    <span className="text-zinc-600 font-medium">{shipping === 0 ? "Free" : `$${shipping.toFixed(2)}`}</span>
+                    <span className="text-neutral-500">Shipping</span>
+                    <span className="text-zinc-600 font-medium">Free</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-neutral-500">Tax (8%)</span>

@@ -8,6 +8,8 @@ import bannerRoutes from './banner.routes.di.js';
 import cartRoutes from './cart.routes.di.js';
 import categoryRoutes from './category.routes.di.js';
 import categoryGridRoutes from './category-grid.routes.js';
+import categoryCardRoutes from './category-card.routes.js';
+import brandHeroRoutes from './brand-hero.routes.js';
 import contentRoutes from './content.routes.js';
 import dualCardSectionRoutes from './dual-card-section.routes.js';
 import editorialSectionRoutes from './editorial-section.routes.js';
@@ -52,6 +54,8 @@ import threeImageGridRoutes from './three-image-grid.routes';
 import categoryTileGridRoutes from './category-tile-grid.routes';
 import shortDescriptionRoutes from './short-description.routes';
 import womenItemsRoutes from './women-items.routes';
+import webhookRoutes from './webhook.routes';
+import squareRoutes from './square.routes';
 
 const router: Router = Router();
 
@@ -82,6 +86,8 @@ router.use('/public/contact-page', contactPageRoutes);
 router.use('/public/store-locations', storeLocationRoutes);
 router.use('/public/featured-sections', featuredSectionRoutes);
 router.use('/public/category-grid', categoryGridRoutes);
+router.use('/public/category-cards', categoryCardRoutes);
+router.use('/public/brand-hero', brandHeroRoutes);
 router.use('/public/navigation', navigationRoutes);
 router.use('/public/footer-catalog', footerCatalogRoutes);
 router.use('/public/footer-section', footerSectionRoutes);
@@ -104,6 +110,10 @@ router.use('/upload', ...adminMiddleware, uploadRoutes);
 router.use('/analytics', ...authMiddleware, analyticsRoutes);
 router.use('/rewards', ...adminMiddleware, rewardRoutes);
 router.use('/payments', paymentRoutes);
+
+// Inbound payment/inventory webhooks. Authenticated by HMAC signature, not by
+// a session, so they sit outside the auth middleware chains below.
+router.use('/webhooks', webhookRoutes);
 router.use('/json-ld', jsonLdRoutes);
 router.use('/notifications', ...authMiddleware, notificationRoutes);
 router.use('/deliveries', ...authMiddleware, deliveryRoutes);
@@ -112,11 +122,14 @@ router.use('/user/addresses', addressRoutes);
 // Admin-managed routes (require admin auth)
 router.use('/about', ...adminMiddleware, aboutRoutes);
 router.use('/inventory', ...adminMiddleware, inventoryRoutes);
+router.use('/square', ...adminMiddleware, squareRoutes);
 router.use('/banners', ...adminMiddleware, bannerRoutes);
 router.use('/hero-slides', ...adminMiddleware, heroSlideRoutes);
 router.use('/hero-banners', ...adminMiddleware, heroBannerRoutes);
 router.use('/image-grid', ...adminMiddleware, imageGridRoutes);
 router.use('/category-grid', ...adminMiddleware, categoryGridRoutes);
+router.use('/category-cards', ...adminMiddleware, categoryCardRoutes);
+router.use('/brand-hero', ...adminMiddleware, brandHeroRoutes);
 router.use('/navigation', ...adminMiddleware, navigationRoutes);
 router.use('/footer-catalog', ...adminMiddleware, footerCatalogRoutes);
 router.use('/footer-section', ...adminMiddleware, footerSectionRoutes);

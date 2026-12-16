@@ -42,10 +42,20 @@ export const createPosSale: RequestHandler = asyncHandler(
         billingPhone: customerPhone || undefined,
         paymentMethod: paymentMethod || 'cash',
         notes: JSON.stringify({ discount, paymentMethod, type: 'pos_sale' }),
-        items: items.map((item: { productId: string; quantity: number; price: number }) => ({
+        items: items.map((item: {
+          productId: string;
+          quantity: number;
+          price: number;
+          variantId?: string;
+          size?: string;
+          color?: string;
+        }) => ({
           productId: item.productId,
           quantity: item.quantity,
           price: item.price,
+          variantId: item.variantId,
+          size: item.size,
+          color: item.color,
         })),
       });
 

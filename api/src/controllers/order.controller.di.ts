@@ -131,8 +131,49 @@ interface CreateOrderBody {
   notes?: string;
   paymentMethod?: string;
   couponId?: string;
-  items?: Array<{ productId: string; quantity: number; price: number }>;
+  paymentIntentId?: string;
+  items?: Array<{
+    productId: string;
+    quantity: number;
+    price: number;
+    variantId?: string;
+    size?: string;
+    color?: string;
+  }>;
 }
+
+/**
+ * Verify a Stripe PaymentIntent actually succeeded server-side before marking
+ * the order paid. Returns null when payments aren't configured (dev/test) so
+ * callers can decide whether to allow unpaid orders.
+ */
+const verifyPaymentIntent = async (
+  paymentIntentId: string,
+): Promise<{ ok: boolean; reason?: string }> => {
+  try {
+    const { getStripeConfig } = await import('../config/env-config.js');
+    const Stripe = (await import('stripe')).default;
+    const config = getStripeConfig();
+    const secretKey = config.secretKey?.trim();
+
+    if (!secretKey || secretKey.includes('REPLACE_WITH')) {
+      return { ok: true, reason: 'payments-not-configured' };
+    }
+
+    const stripe = new Stripe(secretKey, {
+      apiVersion: '2026-02-25.clover' as any,
+    });
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+    if (paymentIntent.status !== 'succeeded') {
+      return { ok: false, reason: `Payment intent status is ${paymentIntent.status}` };
+    }
+    return { ok: true };
+  } catch (error) {
+    logger.error('Failed to verify payment intent', { paymentIntentId }, error as Error);
+    return { ok: false, reason: 'Unable to verify payment with Stripe' };
+  }
+};
 
 export const createOrder: RequestHandler = asyncHandler(
   async (req: Request, res: Response) => {
@@ -159,11 +200,29 @@ export const createOrder: RequestHandler = asyncHandler(
       return;
     }
 
+    // When a Stripe payment intent is provided, verify it succeeded before
+    // recording the order as paid. Without this, orders stayed PENDING forever.
+    let paymentStatus = 'PENDING';
+    let paidAt: Date | null = null;
+    const paymentIntentId = body.paymentIntentId?.trim();
+
+    if (paymentIntentId) {
+      const verification = await verifyPaymentIntent(paymentIntentId);
+      if (!verification.ok && verification.reason !== 'payments-not-configured') {
+        sendBadRequest(res, verification.reason || 'Payment could not be verified');
+        return;
+      }
+      if (verification.ok) {
+        paymentStatus = 'PAID';
+        paidAt = new Date();
+      }
+    }
+
     const orderRepository = await resolveOrderRepository();
     const userId = req.user?.userId;
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).slice(2, 11).toUpperCase()}`;
 
-    logger.debug('Creating order', { items: items.length });
+    logger.debug('Creating order', { items: items.length, paymentStatus });
 
     const order = await orderRepository.createOrder({
       orderNumber,
@@ -191,6 +250,9 @@ export const createOrder: RequestHandler = asyncHandler(
       billingZip: body.billingZip,
       notes: body.notes,
       paymentMethod: body.paymentMethod,
+      stripePaymentIntentId: paymentIntentId ?? null,
+      paymentStatus,
+      paidAt,
       items,
     });
 
@@ -207,7 +269,13 @@ export const createOrder: RequestHandler = asyncHandler(
     // Stock deduction is synchronous — if it fails, cancel the order
     const inventoryRepository = await resolveInventoryRepository();
     const stockResult = await inventoryRepository.deductStockForOrder(
-      items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        variantId: item.variantId,
+        size: item.size,
+        color: item.color,
+      })),
       order.id,
       'ONLINE',
     );
@@ -276,6 +344,12 @@ export const cancelOrder: RequestHandler = asyncHandler(
     }
 
     const order = await orderRepository.cancelOrder(id, reason);
+
+    const items = await orderRepository.getOrderItems(id);
+    if (items && Array.isArray(items) && items.length > 0) {
+      const inventoryRepository = await resolveInventoryRepository();
+      await inventoryRepository.restoreStockForOrder(items, id, reason || 'Order cancelled');
+    }
 
     sendSuccess(res, order, 'Order cancelled successfully');
   },

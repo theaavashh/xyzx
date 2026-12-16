@@ -10,13 +10,24 @@ export function middleware(request: NextRequest) {
   const API_BASE = process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || (isProduction ? '' : 'http://localhost:9999');
 
   const wsBase = API_BASE.replace(/^http/, 'ws');
-  const connectSrc = [SELF, API_BASE, wsBase, 'https://*.stripe.com', 'https://*.google-analytics.com', 'https://*.cloudflareinsights.com']
+  const connectSrc = [
+    SELF,
+    API_BASE,
+    wsBase,
+    'https://*.stripe.com',
+    // Google Analytics beacons
+    'https://*.google-analytics.com',
+    'https://www.googletagmanager.com',
+    // Meta Pixel beacons
+    'https://*.facebook.com',
+    'https://*.cloudflareinsights.com',
+  ]
     .filter(Boolean)
     .join(' ');
 
   const cspDirectives = [
     `default-src ${SELF}`,
-    `script-src ${SELF} 'unsafe-inline' https://js.stripe.com https://static.cloudflareinsights.com`,
+    `script-src ${SELF} 'unsafe-inline' https://js.stripe.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://connect.facebook.net`,
     `style-src ${SELF} 'unsafe-inline' fonts.googleapis.com`,
     `img-src ${SELF} data: https: http:`,
     `font-src ${SELF} fonts.gstatic.com data:`,

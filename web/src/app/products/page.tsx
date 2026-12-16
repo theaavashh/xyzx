@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 
-// This page redirects to show all products
+// The catalog lives under the catch-all /products/[...path] route.
 export default function ProductsPage() {
-  redirect('/products/all');
+  permanentRedirect('/products/all');
 }

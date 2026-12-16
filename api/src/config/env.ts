@@ -37,6 +37,17 @@ const envSchema = z.object({
   
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+
+  // Square POS / Inventory sync
+  SQUARE_ACCESS_TOKEN: z.string().optional(),
+  SQUARE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  SQUARE_WEBHOOK_SIGNATURE_KEY: z.string().optional(),
+  // Must match the notification URL registered in the Square Developer Console
+  // byte-for-byte: it is a literal input to the HMAC signature.
+  SQUARE_NOTIFICATION_URL: z.string().optional(),
+  SQUARE_LOCATION_ID: z.string().optional(),
+  SQUARE_CURRENCY: z.string().default('USD'),
+  SQUARE_API_VERSION: z.string().default('2026-09-16'),
   
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).optional(),
   

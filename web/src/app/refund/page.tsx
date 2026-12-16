@@ -1,4 +1,13 @@
 import Navbar from '@/components/Navbar';
+import type { Metadata } from 'next';
+import { generateSEOMetadata } from '@/components/SEO';
+
+export const metadata: Metadata = generateSEOMetadata({
+  title: 'Refund Policy',
+  description:
+    'Read the RaphArch refund policy — how to request a refund for premium fashion, footwear and accessories, eligibility, timelines and next steps.',
+  path: '/refund',
+});
 
 export default function Refund() {
   return (

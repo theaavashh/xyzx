@@ -27,7 +27,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 bg-black/40 z-50"
+            className="fixed inset-0 bg-black/40 z-[80]"
             onClick={onClose}
           />
 
@@ -36,7 +36,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 250 }}
-            className="fixed right-0 top-0 h-full w-full max-w-md bg-[#fcfbf9] z-50 shadow-2xl flex flex-col"
+            className="fixed right-0 top-0 h-full w-full max-w-md bg-[#fcfbf9] z-[90] shadow-2xl flex flex-col"
           >
             <div className="flex items-center justify-between px-6 py-5 border-b border-[rgb(209,205,196)]">
               <h3 className="swansea text-2xl text-[#212121] flex items-center gap-2">

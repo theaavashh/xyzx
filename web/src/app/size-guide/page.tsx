@@ -14,7 +14,7 @@ export const metadata: Metadata = generateSEOMetadata({
     'fit guide',
     'measurements',
   ],
-  url: `${process.env.NEXT_PUBLIC_SITE_URL}/size-guide`,
+  path: '/size-guide',
 });
 
 export default function SizeGuidePage() {

@@ -94,6 +94,9 @@ export interface CategoryNode {
   parentId?: string | null;
   isActive?: boolean;
   children?: CategoryNode[];
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  keywords?: string[] | null;
 }
 
 export interface ProductSummary {

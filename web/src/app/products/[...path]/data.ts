@@ -119,6 +119,7 @@ export type ProductsRoute =
       genderSlug: string | null;
       categorySlug: string | null;
       products: ProductSummary[];
+      category?: CategoryNode | null;
     };
 
 /**
@@ -172,6 +173,7 @@ export const resolveProductsRoute = cache(
       genderSlug,
       categorySlug: category.slug,
       products: await fetchProducts({ genderSlug, categorySlug: category.slug }),
+      category,
     };
   },
 );

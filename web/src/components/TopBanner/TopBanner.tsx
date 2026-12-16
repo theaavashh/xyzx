@@ -9,11 +9,37 @@ import { useBannerHeight } from '@/contexts/BannerHeightContext';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:9999';
 
+let bannersCache: Banner[] | null = null;
+const BANNERS_CACHE_KEY = 'rapharch:top-banners';
+
+function writeBannersCache(next: Banner[]) {
+  bannersCache = next;
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(BANNERS_CACHE_KEY, JSON.stringify(next));
+  } catch {}
+}
+
 export default function TopBanner() {
-  const [banners, setBanners] = useState<Banner[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [banners, setBanners] = useState<Banner[]>(bannersCache ?? []);
+  const [loading, setLoading] = useState(bannersCache === null);
   const bannerRef = useRef<HTMLElement | null>(null);
   const { setBannerHeight } = useBannerHeight();
+
+  // Hydrate from sessionStorage after mount to avoid server/client mismatch.
+  useEffect(() => {
+    if (bannersCache) return;
+    try {
+      const raw = window.sessionStorage.getItem(BANNERS_CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        bannersCache = parsed as Banner[];
+        setBanners(bannersCache);
+        setLoading(false);
+      }
+    } catch {}
+  }, []);
 
   const measureHeight = useCallback(() => {
     if (bannerRef.current) {
@@ -35,11 +61,17 @@ export default function TopBanner() {
         }
         const data = await res.json();
         if (!cancelled) {
-          setBanners(data.data || []);
+          const next = data.data || [];
+          writeBannersCache(next);
+          setBanners(next);
           setLoading(false);
         }
       } catch {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          // Keep previously cached data if available; otherwise stop loading.
+          if (bannersCache === null) writeBannersCache([]);
+          setLoading(false);
+        }
       }
     }
 

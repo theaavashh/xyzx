@@ -1,4 +1,4 @@
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com';
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com.au';
 
 export const BANNER_REVALIDATE_INTERVAL = process.env.NODE_ENV === 'development' ? 0 : 60;
 

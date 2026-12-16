@@ -16,7 +16,7 @@ export function FooterBottom() {
         </div>
       </div>
 
-      <div className="mt-4 flex justify-start md:justify-center">
+      <div className="mt-4 flex justify-center">
         <PaymentIcons />
       </div>
 

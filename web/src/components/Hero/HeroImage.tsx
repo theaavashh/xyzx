@@ -19,7 +19,7 @@ function HeroImageComponent({ src, srcMobile, alt, priority }: HeroImageProps) {
             src={src}
             alt={alt}
             fill
-            className="hidden md:block object-cover"
+            className="hidden md:block object-cover object-center"
             priority={priority}
             sizes="100vw"
             quality={85}
@@ -28,7 +28,7 @@ function HeroImageComponent({ src, srcMobile, alt, priority }: HeroImageProps) {
             src={srcMobile}
             alt={alt}
             fill
-            className="md:hidden object-cover"
+            className="md:hidden object-cover object-center"
             priority={priority}
             sizes="100vw"
             quality={80}
@@ -39,7 +39,7 @@ function HeroImageComponent({ src, srcMobile, alt, priority }: HeroImageProps) {
           src={src}
           alt={alt}
           fill
-          className="object-cover"
+          className="object-cover object-center"
           priority={priority}
           sizes="100vw"
           quality={85}

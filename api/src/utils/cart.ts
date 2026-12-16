@@ -54,19 +54,28 @@ export const getSessionId = (req: Request): string | null => {
 
 export const formatCartResponse = (cart: CartWithItems): FormattedCart => {
   const items: FormattedCartItem[] = cart.items.map((item) => {
-    let price = item.product.price;
+    const basePrice = Number(item.product.price);
     const variants = item.product.productVariants ?? [];
-    if (variants.length) {
-      const match = variants.find(
-        (v) =>
-          (!item.color ||
-            (v.color && v.color.toLowerCase() === item.color.toLowerCase())) &&
-          (!item.size ||
-            (v.size && v.size.toLowerCase() === item.size.toLowerCase())),
-      );
-      if (match && match.price > 0) {
-        price = match.price;
-      }
+
+    const matchesSelectedVariant = (v: { color: string | null; size: string | null; price: number }) => {
+      const colorMatches =
+        !item.color ||
+        !v.color ||
+        v.color.toLowerCase() === item.color.toLowerCase();
+      const sizeMatches =
+        !item.size ||
+        !v.size ||
+        v.size.toLowerCase() === item.size.toLowerCase();
+      return colorMatches && sizeMatches;
+    };
+
+    const matchedVariant = variants.find(matchesSelectedVariant);
+    const variantPrice = matchedVariant?.price ?? variants.find((v) => Number(v.price) > 0)?.price;
+
+    // Use base price first, then fall back to variant price.
+    let price = Number.isFinite(basePrice) && basePrice > 0 ? basePrice : 0;
+    if (price <= 0 && typeof variantPrice === 'number' && Number.isFinite(variantPrice) && variantPrice > 0) {
+      price = variantPrice;
     }
 
     const images = item.product.images;

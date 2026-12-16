@@ -1,4 +1,11 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import { generateSEOMetadata } from '@/components/SEO';
+
+export const metadata: Metadata = generateSEOMetadata({
+  title: 'Offline',
+  noIndex: true,
+});
 
 export default function OfflinePage() {
   return (

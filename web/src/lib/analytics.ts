@@ -1,6 +1,9 @@
 /* Google Analytics and other analytics configuration */
 export const GA_TRACKING_ID = process.env.NEXT_PUBLIC_GA_ID || 'G-XXXXXXXXXX';
 
+/** Meta (Facebook) Pixel id. Empty disables the pixel. */
+export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '';
+
 // Event tracking functions
 export const analytics = {
   pageView: (url: string) => {
@@ -54,7 +57,7 @@ export const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'RaphArch',
-    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com',
+    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com.au',
     logo: `${process.env.NEXT_PUBLIC_SITE_URL}/raphard-logo.png`,
     description: 'Premium fashion and footwear retailer',
     address: {
@@ -83,7 +86,7 @@ export const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'RaphArch',
-    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com',
+    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rapharch.com.au',
     description: 'Premium fashion and footwear retailer',
     potentialAction: {
       '@type': 'SearchAction',

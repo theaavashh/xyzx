@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   API_BASE_URL,
   buildCrumbs,
@@ -12,6 +13,7 @@ import {
   type ProductSummary,
 } from './shared';
 import { effectivePrice } from '@/lib/price';
+import { useCart } from '@/contexts/CartContext';
 import {
   ChevronDown,
   ChevronUp,
@@ -218,7 +220,10 @@ function buildProductUrl(product: Product): string {
 }
 
 function ProductCard({ product }: { product: Product }) {
+  const router = useRouter();
+  const { addToCart } = useCart();
   const [hovered, setHovered] = useState(false);
+  const [adding, setAdding] = useState(false);
   const productImage = product.images?.[0] || product.thumbnail || '';
   const productUrl = buildProductUrl(product);
   const price = effectivePrice(product);
@@ -231,6 +236,25 @@ function ProductCard({ product }: { product: Product }) {
   };
   const badge = getBadge();
 
+  const handleAddToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (adding) return;
+
+    const requiresSize = Array.isArray(product.selectedSizes) && product.selectedSizes.length > 0;
+    if (requiresSize) {
+      router.push(productUrl);
+      return;
+    }
+
+    try {
+      setAdding(true);
+      await addToCart(product.id, 1);
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
     <Link
       href={productUrl}
@@ -238,12 +262,12 @@ function ProductCard({ product }: { product: Product }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative aspect-[0.86] overflow-hidden bg-zinc-100">
+      <div className="relative aspect-[3/4] overflow-hidden bg-zinc-100">
         {productImage ? (
           <img
             src={productImage.startsWith('http') ? productImage : `${API_BASE_URL}${productImage}`}
             alt={product.name}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+            className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.025]"
           />
         ) : (
           <div className="h-full w-full flex items-center justify-center text-zinc-300 text-xs">No image</div>
@@ -257,7 +281,11 @@ function ProductCard({ product }: { product: Product }) {
 
         <button
           type="button"
-          onClick={(e) => { e.preventDefault(); }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            router.push(productUrl);
+          }}
           className={`absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white transition-all duration-300 ${
             hovered ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
           }`}
@@ -268,10 +296,11 @@ function ProductCard({ product }: { product: Product }) {
 
         <button
           type="button"
-          onClick={(e) => { e.preventDefault(); }}
-          className="absolute bottom-0 left-4 right-4 flex h-12 items-center justify-center bg-white text-xs font-medium uppercase tracking-wide text-zinc-900 opacity-0 transition-all duration-300 group-hover:bottom-4 group-hover:opacity-100"
+          onClick={handleAddToCart}
+          disabled={adding}
+          className="absolute bottom-0 left-4 right-4 flex h-12 items-center justify-center bg-white text-xs font-medium uppercase tracking-wide text-zinc-900 opacity-0 transition-all duration-300 group-hover:bottom-4 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          Add to cart
+          {adding ? 'Adding...' : 'Add to cart'}
         </button>
       </div>
       <div className="mt-3">

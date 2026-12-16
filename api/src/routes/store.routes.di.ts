@@ -10,6 +10,7 @@ import {
 const router: Router = Router();
 
 // Public routes
+router.get('/public', getStore);
 router.get('/', getStore);
 
 // Admin routes

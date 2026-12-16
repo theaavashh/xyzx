@@ -41,6 +41,43 @@ export interface VariantInventoryRow {
   isActive: boolean;
 }
 
+export interface OrderStockItem {
+  productId: string;
+  quantity: number;
+  variantId?: string | null;
+  size?: string | null;
+  color?: string | null;
+}
+
+const resolveVariantForItem = async (
+  item: OrderStockItem,
+): Promise<{ id: string; quantity: number } | null> => {
+  if (item.variantId) {
+    const variant = await prisma.productVariant.findFirst({
+      where: { id: item.variantId, productId: item.productId },
+      select: { id: true, quantity: true },
+    });
+    if (variant) return variant;
+  }
+
+  const size = item.size || undefined;
+  const color = item.color || undefined;
+  if (!size && !color) return null;
+
+  const variants = await prisma.productVariant.findMany({
+    where: { productId: item.productId, isActive: true },
+    select: { id: true, size: true, color: true, quantity: true },
+  });
+
+  const match = variants.find(
+    (v) =>
+      (!color || (v.color && v.color.toLowerCase() === color.toLowerCase())) &&
+      (!size || (v.size && v.size.toLowerCase() === size.toLowerCase())),
+  );
+
+  return match ? { id: match.id, quantity: match.quantity } : null;
+};
+
 const CACHE_PREFIX = 'inventory';
 
 export const getStock = async (productId: string): Promise<number> => {
@@ -106,19 +143,55 @@ export const updateStock = async (
 };
 
 export const deductStockForOrder = async (
-  items: Array<{ productId: string; quantity: number }>,
+  items: OrderStockItem[],
   orderId: string,
   source: 'ONLINE' | 'STORE' = 'ONLINE',
 ): Promise<{ success: boolean; failedItem?: string }> => {
   for (const item of items) {
     const product = await prisma.product.findUnique({
       where: { id: item.productId },
-      select: { id: true, quantity: true, manageStock: true, trackQuantity: true },
+      select: { id: true, name: true, quantity: true, manageStock: true, trackQuantity: true },
     });
 
     if (!product || !product.manageStock || !product.trackQuantity) continue;
 
-    // Atomic update: only deduct if sufficient stock exists
+    const variant = await resolveVariantForItem(item);
+
+    if (variant) {
+      // Variant-level stock: only deduct if this variant has enough quantity
+      const result = await prisma.$executeRaw`
+        UPDATE product_variants
+        SET quantity = GREATEST(0, quantity - ${item.quantity})
+        WHERE id = ${variant.id}
+          AND quantity >= ${item.quantity}
+      `;
+
+      if (result === 0) {
+        return { success: false, failedItem: product.name };
+      }
+
+      const updated = await prisma.productVariant.findUnique({
+        where: { id: variant.id },
+        select: { quantity: true },
+      });
+
+      await prisma.inventoryLog.create({
+        data: {
+          productId: item.productId,
+          variantId: variant.id,
+          changeType: 'STOCK_DEDUCTED',
+          quantity: -item.quantity,
+          previousQuantity: variant.quantity,
+          newQuantity: updated?.quantity ?? 0,
+          source,
+          orderId,
+          reason: `Order ${orderId}`,
+        },
+      });
+      continue;
+    }
+
+    // No variant matched — fall back to product-level stock
     const result = await prisma.$executeRaw`
       UPDATE products
       SET quantity = GREATEST(0, quantity - ${item.quantity})
@@ -129,8 +202,7 @@ export const deductStockForOrder = async (
     `;
 
     if (result === 0) {
-      // Insufficient stock — this item cannot be fulfilled
-      return { success: false, failedItem: item.productId };
+      return { success: false, failedItem: product.name };
     }
 
     // Read back the actual quantity after deduction for logging
@@ -158,7 +230,7 @@ export const deductStockForOrder = async (
 };
 
 export const restoreStockForOrder = async (
-  items: Array<{ productId: string; quantity: number }>,
+  items: OrderStockItem[],
   orderId: string,
   reason: string = 'Order cancelled',
 ): Promise<void> => {
@@ -169,6 +241,36 @@ export const restoreStockForOrder = async (
     });
 
     if (!product || !product.manageStock) continue;
+
+    const variant = await resolveVariantForItem(item);
+
+    if (variant) {
+      await prisma.$executeRaw`
+        UPDATE product_variants
+        SET quantity = quantity + ${item.quantity}
+        WHERE id = ${variant.id}
+      `;
+
+      const updated = await prisma.productVariant.findUnique({
+        where: { id: variant.id },
+        select: { quantity: true },
+      });
+
+      await prisma.inventoryLog.create({
+        data: {
+          productId: item.productId,
+          variantId: variant.id,
+          changeType: 'STOCK_RETURNED',
+          quantity: item.quantity,
+          previousQuantity: variant.quantity,
+          newQuantity: updated?.quantity ?? variant.quantity + item.quantity,
+          source: 'RETURN',
+          orderId,
+          reason,
+        },
+      });
+      continue;
+    }
 
     // Atomic update: add stock back
     await prisma.$executeRaw`

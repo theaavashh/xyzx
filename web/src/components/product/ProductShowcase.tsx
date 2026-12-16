@@ -211,12 +211,16 @@ export default function ProductShowcase({ product }: { product: Product }) {
   const pointsNeeded = Math.max(FREE_SHIPPING_THRESHOLD - userRewardPoints, 0);
   const pointsProgress = Math.min((userRewardPoints / FREE_SHIPPING_THRESHOLD) * 100, 100);
 
-  // Variant price wins when it is set (> 0); a variant price of 0 means "not priced yet".
+  // Base product price first; fall back to selected variant price, then effective price.
+  const basePrice = Number(product.price);
   const selectedVariantPrice =
     selectedVariant && typeof selectedVariant.price === "number" && selectedVariant.price > 0
       ? selectedVariant.price
       : null;
-  const displayPrice = selectedVariantPrice ?? effectivePrice(product);
+  const displayPrice =
+    Number.isFinite(basePrice) && basePrice > 0
+      ? basePrice
+      : selectedVariantPrice ?? effectivePrice(product);
   const variantOriginal =
     selectedVariant?.discountPrice ?? selectedVariant?.comparePrice ?? null;
   const hasVariantDiscount =
@@ -236,46 +240,94 @@ export default function ProductShowcase({ product }: { product: Product }) {
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-16">
       {/* Image Gallery — 3/5 width */}
       <div className="lg:col-span-3">
-        <div className="relative aspect-[4/5] bg-[#f5f5f5] overflow-hidden">
-          {mainImage ? (
-            <img
-              src={resolveImage(mainImage)}
-              alt={product.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-zinc-600">
-              <ShoppingCart className="w-20 h-20" />
+        {/* Mobile: single image + thumbnails */}
+        <div className="lg:hidden">
+          <div className="relative aspect-[4/5] bg-[#f5f5f5] overflow-hidden">
+            {mainImage ? (
+              <img
+                src={resolveImage(mainImage)}
+                alt={product.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-zinc-600">
+                <ShoppingCart className="w-20 h-20" />
+              </div>
+            )}
+            {(product.isOnSale && product.discountPercent) || hasVariantDiscount ? (
+              <span className="absolute top-5 left-5 bg-black text-white text-xs font-medium px-3 py-1.5 tracking-wide">
+                -{hasVariantDiscount
+                  ? Math.round((1 - displayPrice / (variantOriginal as number)) * 100)
+                  : product.discountPercent}%
+              </span>
+            ) : null}
+          </div>
+          {allImages.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-2 mt-3" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+              {allImages.map((img, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => { setCurrentImage(i); setManualProductView(true); }}
+                  className={`flex-shrink-0 w-[72px] h-[96px] overflow-hidden transition-opacity ${
+                    i === currentImage ? "opacity-100 border-gray-900" : "opacity-70 hover:opacity-100 border-transparent"
+                  }`}
+                >
+                  <img
+                    src={resolveImage(img)}
+                    alt={`${product.name} ${i + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
             </div>
           )}
-          {(product.isOnSale && product.discountPercent) || hasVariantDiscount ? (
-            <span className="absolute top-5 left-5 bg-black text-white text-xs font-medium px-3 py-1.5 tracking-wide">
-              -{hasVariantDiscount
-                ? Math.round((1 - displayPrice / (variantOriginal as number)) * 100)
-                : product.discountPercent}%
-            </span>
-          ) : null}
         </div>
-        {allImages.length > 1 && (
-          <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {allImages.map((img, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => { setCurrentImage(i); setManualProductView(true); }}
-                className={`flex-shrink-0 w-[72px] h-[96px] overflow-hidden transition-opacity ${
-                  i === currentImage ? "opacity-100 border-gray-900" : "opacity-70 hover:opacity-100 border-transparent"
-                }`}
-              >
+
+        {/* Desktop: 2-column grid when multiple images */}
+        <div className="hidden lg:block">
+          {allImages.length > 1 ? (
+            <div className="grid grid-cols-2 gap-2">
+              {allImages.map((img, i) => (
+                <div key={i} className="relative aspect-[4/5] bg-[#f5f5f5] overflow-hidden">
+                  <img
+                    src={resolveImage(img)}
+                    alt={`${product.name} ${i + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  {i === 0 && ((product.isOnSale && product.discountPercent) || hasVariantDiscount) ? (
+                    <span className="absolute top-5 left-5 bg-black text-white text-xs font-medium px-3 py-1.5 tracking-wide">
+                      -{hasVariantDiscount
+                        ? Math.round((1 - displayPrice / (variantOriginal as number)) * 100)
+                        : product.discountPercent}%
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="relative aspect-[4/5] bg-[#f5f5f5] overflow-hidden">
+              {mainImage ? (
                 <img
-                  src={resolveImage(img)}
-                  alt={`${product.name} ${i + 1}`}
+                  src={resolveImage(mainImage)}
+                  alt={product.name}
                   className="w-full h-full object-cover"
                 />
-              </button>
-            ))}
-          </div>
-        )}
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-zinc-600">
+                  <ShoppingCart className="w-20 h-20" />
+                </div>
+              )}
+              {(product.isOnSale && product.discountPercent) || hasVariantDiscount ? (
+                <span className="absolute top-5 left-5 bg-black text-white text-xs font-medium px-3 py-1.5 tracking-wide">
+                  -{hasVariantDiscount
+                    ? Math.round((1 - displayPrice / (variantOriginal as number)) * 100)
+                    : product.discountPercent}%
+                </span>
+              ) : null}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Product Details — 2/5 width */}
@@ -497,7 +549,16 @@ export default function ProductShowcase({ product }: { product: Product }) {
               </svg>
               <div className="text-sm">
                 <p className="text-zinc-600">Pickup available at <span className="font-semibold">Rapharch Store</span></p>
-                <p className="text-green-600 font-medium mt-0.5">In stock</p>
+                {(() => {
+                  const effectiveQuantity = selectedVariant ? selectedVariantQuantity : totalQuantity;
+                  if (!inStock) {
+                    return <p className="text-red-600 font-medium mt-0.5">Out of stock</p>;
+                  }
+                  if (effectiveQuantity < 5) {
+                    return <p className="text-amber-600 font-medium mt-0.5">Only few stock remaining</p>;
+                  }
+                  return <p className="text-green-600 font-medium mt-0.5">In stock</p>;
+                })()}
                 <p className="text-zinc-600 mt-0.5">Usually ready in 24 hours</p>
                 <a href="/stores" className="text-zinc-600 underline underline-offset-2 mt-1 inline-block hover:text-zinc-900 transition-colors">View Store</a>
               </div>

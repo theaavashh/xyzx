@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { api } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContextTanStack';
 
 export interface CartItem {
   id: string;
@@ -61,6 +62,21 @@ async function fetchCart(): Promise<ApiResponse<CartData>> {
 
 export function CartProvider({ children }: CartProviderProps) {
   const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuth();
+  const prevAuth = useRef<boolean | null>(null);
+
+  // The server merges the guest cart into the user cart on login, so the
+  // cached guest cart is stale as soon as auth state flips either way.
+  useEffect(() => {
+    if (prevAuth.current === null) {
+      prevAuth.current = isAuthenticated;
+      return;
+    }
+    if (prevAuth.current !== isAuthenticated) {
+      prevAuth.current = isAuthenticated;
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    }
+  }, [isAuthenticated, queryClient]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['cart'],

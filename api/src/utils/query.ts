@@ -21,13 +21,39 @@ export const parseQuery = (req: Request): ParsedQuery => {
   const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
   const skip = (pageNum - 1) * limitNum;
 
-  const knownKeys = ['page', 'limit', 'search', 'sortBy', 'sortOrder'];
+  const knownKeys = ['page', 'limit', 'sortBy', 'sortOrder'];
   const filters: Record<string, string | undefined> = {};
 
-  for (const [key, value] of Object.entries(query)) {
-    if (!knownKeys.includes(key)) {
-      filters[key] = value;
+  const readValue = (value: unknown): string | undefined => {
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) {
+      const first = value.find((item) => typeof item === 'string');
+      return typeof first === 'string' ? first : undefined;
     }
+    return undefined;
+  };
+
+  const addFilter = (key: string, value: unknown): void => {
+    if (!key || knownKeys.includes(key)) return;
+    const parsed = readValue(value);
+    if (parsed !== undefined) filters[key] = parsed;
+  };
+
+  for (const [key, value] of Object.entries(query)) {
+    if (key.startsWith('filters.')) {
+      addFilter(key.slice('filters.'.length), value);
+    } else if (key === 'filters' && value && typeof value === 'object') {
+      for (const [nestedKey, nestedValue] of Object.entries(
+        value as Record<string, unknown>,
+      )) {
+        addFilter(nestedKey, nestedValue);
+      }
+    }
+  }
+
+  for (const [key, value] of Object.entries(query)) {
+    if (key.startsWith('filters.') || key === 'filters') continue;
+    if (filters[key] === undefined) addFilter(key, value);
   }
 
   return {

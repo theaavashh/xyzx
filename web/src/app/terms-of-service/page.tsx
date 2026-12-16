@@ -45,14 +45,14 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'Terms of Service',
       description:
         'Read RaphArch Terms of Service. Understand the terms and conditions governing your use of our website and services.',
-      url: `${process.env.NEXT_PUBLIC_SITE_URL}/terms-of-service`,
+      path: '/terms-of-service',
     });
   }
 
   return generateSEOMetadata({
     title: page.metaTitle || page.title,
     description: page.metaDescription || `Read ${page.title} for RaphArch.`,
-    url: `${process.env.NEXT_PUBLIC_SITE_URL}/terms-of-service`,
+    path: '/terms-of-service',
   });
 }
 

@@ -4,6 +4,7 @@ import { asyncHandler, sendBadRequest, sendSuccess, sendError } from '../utils';
 import { logger } from '../utils/logger';
 import { stripeCircuitBreaker } from '../services/circuit-breaker';
 import { getStripeConfig } from '../config/env-config';
+import { syncOrderStockForPaymentIntent } from '../services/square-sync.service';
 
 const NOT_CONFIGURED_MESSAGE =
   'Payments are not configured. Set a valid STRIPE_SECRET_KEY in api/.env';
@@ -231,7 +232,12 @@ export const handleWebhook: RequestHandler = asyncHandler(
     try {
       const stripe = stripeOrNull(res);
     if (!stripe) return;
-      event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+      event = stripe.webhooks.constructEvent(
+        // Stripe HMACs the raw bytes; the parsed req.body would always fail.
+        (req as Request & { rawBody?: Buffer }).rawBody ?? req.body,
+        sig,
+        endpointSecret,
+      );
     } catch (err) {
       const error = err as Error;
       logger.error('Webhook signature verification failed', undefined, error);
@@ -249,6 +255,53 @@ export const handleWebhook: RequestHandler = asyncHandler(
             paymentIntentId: paymentIntent.id,
             amount: paymentIntent.amount,
           });
+
+          // Backfill: mark the matching order as paid if it exists and is
+          // still PENDING (the createOrder path usually sets this already).
+          try {
+            const { prisma } = await import('../lib/database.js');
+            const updated = await prisma.order.updateMany({
+              where: {
+                stripePaymentIntentId: paymentIntent.id,
+                paymentStatus: { not: 'PAID' },
+              },
+              data: {
+                paymentStatus: 'PAID',
+                paidAt: new Date(),
+              },
+            });
+            if (updated.count > 0) {
+              logger.info('Order marked as paid via webhook', {
+                paymentIntentId: paymentIntent.id,
+                ordersUpdated: updated.count,
+              });
+            }
+          } catch (dbError) {
+            logger.error('Failed to mark order paid from webhook', {
+              paymentIntentId: paymentIntent.id,
+            }, dbError as Error);
+          }
+
+          // Direction B: mirror the sale into Square so the POS terminal sells
+          // from the same stock pool. Local stock is already deducted at order
+          // creation, so this only writes the change to Square. An idempotency
+          // ledger keeps redeliveries from double-deducting, and letting the
+          // error propagate makes Stripe retry until Square accepts it.
+          try {
+            const push = await syncOrderStockForPaymentIntent(paymentIntent.id);
+            if (push.result?.unmapped.length) {
+              logger.warn('Square stock push left some items unmapped', {
+                paymentIntentId: paymentIntent.id,
+                unmapped: push.result.unmapped,
+                hint: 'Run POST /api/v1/square/catalog/sync',
+              });
+            }
+          } catch (squareError) {
+            logger.error('Failed to push order stock to Square', {
+              paymentIntentId: paymentIntent.id,
+            }, squareError as Error);
+            throw squareError;
+          }
           break;
         }
 

@@ -10,6 +10,15 @@ const LOGO_PATH = path.join(
   'rapharch-logo.jpg',
 );
 
+const FONT_PATH = path.join(
+  __dirname,
+  'assets',
+  'Swansea-q3pd.ttf',
+);
+
+const FONT = 'Swansea';
+const FONT_BOLD = 'Swansea-Bold';
+
 const loadLogo = (): Buffer => {
   try {
     return fs.readFileSync(LOGO_PATH);
@@ -79,10 +88,10 @@ const printable = (value: string): string =>
     );
 
 const money = (
-  currency: string,
+  _currency: string,
   amount: number,
 ): string =>
-  `${currency || 'AUD'} $${amount.toLocaleString('en-AU', {
+  `AUD $${amount.toLocaleString('en-AU', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -105,15 +114,17 @@ export const generateInvoicePdf = async (
 
     location:
       invoice.company?.location ||
-      'Kawana Shopping Center',
+      process.env.INVOICE_LOCATION ||
+      'Kawana Shopping World',
 
     address:
       invoice.company?.address ||
-      'Melbourne, Australia',
+      process.env.INVOICE_ADDRESS ||
+      'Shop 504, 119 Point Cartwright Drive, Buddina, QLD 4575',
 
     phone:
       invoice.company?.phone ||
-      '0756 1234',
+      '+61 421 009 ',
 
     email:
       invoice.company?.email ||
@@ -125,7 +136,8 @@ export const generateInvoicePdf = async (
 
     abn:
       invoice.company?.abn ||
-      '',
+      process.env.INVOICE_ABN ||
+      '15 700 917 522',
 
     bank:
       invoice.company?.bank,
@@ -197,6 +209,9 @@ export const generateInvoicePdf = async (
     },
   });
 
+  doc.registerFont(FONT, FONT_PATH);
+  doc.registerFont(FONT_BOLD, FONT_PATH);
+
   // ==========================================================
   // LOGO
   // ==========================================================
@@ -260,8 +275,8 @@ export const generateInvoicePdf = async (
     doc
       .font(
         opts.bold
-          ? 'Times-Bold'
-          : 'Times-Roman',
+          ? FONT_BOLD
+          : FONT,
       )
       .fontSize(
         opts.size ?? 10,
@@ -361,8 +376,8 @@ export const generateInvoicePdf = async (
     doc
       .font(
         bold
-          ? 'Times-Bold'
-          : 'Times-Roman',
+          ? FONT_BOLD
+          : FONT,
       )
       .fontSize(size);
 
@@ -703,6 +718,18 @@ export const generateInvoicePdf = async (
         rightY,
         {
           size: 14,
+          bold: true,
+        },
+      );
+
+      rightY += 16;
+
+      text(
+        `ABN: ${company.abn}`,
+        355,
+        rightY,
+        {
+          size: 9.5,
           bold: true,
         },
       );

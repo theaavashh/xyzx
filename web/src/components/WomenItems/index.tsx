@@ -1,8 +1,9 @@
 'use client';
 
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Product {
   id: string;
@@ -70,15 +71,27 @@ async function fetchProducts(config: WomenItemsConfig): Promise<Product[]> {
     if (!res.ok) return [];
     const json = await res.json();
     if (!json.success || !Array.isArray(json.data)) return [];
-    return json.data.map((p: any) => ({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      originalPrice: p.originalPrice ?? undefined,
-      image: p.thumbnail || p.images?.[0] || '',
-      slug: p.slug,
-      category: p.category ?? null,
-    }));
+    return json.data.map((p: any) => {
+      const variants = Array.isArray(p.variants) ? p.variants : [];
+      const variantPrices = variants
+        .map((v: any) => v?.price)
+        .filter((price: unknown): price is number => typeof price === 'number' && price > 0);
+      const displayPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : (typeof p.price === 'number' ? p.price : 0);
+
+      const firstVariant = variants[0];
+      const variantOriginal = firstVariant?.discountPrice ?? firstVariant?.comparePrice ?? null;
+      const hasVariantDiscount = typeof variantOriginal === 'number' && variantOriginal > displayPrice;
+
+      return {
+        id: p.id,
+        name: p.name,
+        price: displayPrice,
+        originalPrice: hasVariantDiscount ? variantOriginal : (p.originalPrice ?? undefined),
+        image: p.thumbnail || p.images?.[0] || '',
+        slug: p.slug,
+        category: p.category ?? null,
+      };
+    });
   } catch {
     return [];
   }
@@ -125,6 +138,7 @@ function ProductCard({ product }: { product: Product }) {
 function WomenItems() {
   const [config, setConfig] = useState<WomenItemsConfig>(DEFAULT_CONFIG);
   const [products, setProducts] = useState<Product[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -141,49 +155,55 @@ function WomenItems() {
     };
   }, []);
 
-  if (!products.length) return null;
+  const scroll = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    const cardWidth = card ? card.getBoundingClientRect().width : 280;
+    const styles = window.getComputedStyle(el);
+    const gap = parseFloat(styles.columnGap || styles.gap || '0') || 0;
+    const amount = cardWidth + gap;
+    el.scrollBy({ left: direction === 'left' ? -amount : amount, behavior: 'smooth' });
+  };
 
-  const heroImage = config.image || HERO_IMAGE;
+  if (!products.length) return null;
 
   return (
     <section className="w-full bg-white py-4 sm:py-6">
-      <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4">
-        <div className="grid overflow-hidden md:grid-cols-[1fr_1fr]">
-          <div className="relative min-h-[380px] sm:min-h-[460px] md:min-h-[520px]">
-            <Image
-              src={heroImage}
-              alt="Women's Collection"
-              fill
-              priority
-              unoptimized
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-            />
+      <div className="mx-auto w-full max-w-9xl px-3 sm:px-4">
+        <div className="bg-[#f6f6f6]">
+          <div className="px-6 pt-10 sm:px-10 sm:pt-12 lg:px-12 lg:pt-12">
+            <p className="max-w-[600px] text-base leading-[1.5] text-zinc-900">
+              {DEFAULT_CONFIG.description}
+            </p>
           </div>
 
-          <div className="flex min-w-0 flex-col bg-[#f6f6f6]">
-            <div className="flex flex-1 flex-col px-6 pt-10 sm:px-10 sm:pt-12 lg:px-12 lg:pt-12">
-              <p className="max-w-[600px] text-base leading-[1.5] text-zinc-900">
-                {config.description}
-              </p>
+          <div className="relative mt-10 min-w-0 px-6 pb-8 sm:px-10 lg:px-12">
+            <button
+              type="button"
+              onClick={() => scroll('left')}
+              aria-label="Scroll left"
+              className="absolute left-1 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white/90 text-zinc-800 shadow-sm transition-colors hover:bg-white md:inline-flex"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scroll('right')}
+              aria-label="Scroll right"
+              className="absolute right-1 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white/90 text-zinc-800 shadow-sm transition-colors hover:bg-white md:inline-flex"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
 
-              <Link
-                href={config.buttonCta}
-                className="mt-8 flex h-[50px] w-[140px] items-center justify-center rounded-full bg-zinc-950 text-sm font-medium text-white transition-all duration-300 hover:bg-zinc-800 hover:scale-[1.02]"
-              >
-                {config.buttonTitle}
-              </Link>
-            </div>
-
-            <div className="mt-10 min-w-0 px-6 pb-8 sm:px-10 lg:px-12">
-              <div
-                className="flex gap-6 overflow-x-auto scroll-smooth pb-3"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-              >
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
+            <div
+              ref={scrollRef}
+              className="flex gap-6 overflow-x-auto scroll-smooth pb-3"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
             </div>
           </div>
         </div>

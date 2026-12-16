@@ -25,7 +25,7 @@ export function TopBannerContent({ banner }: TopBannerContentProps) {
         )}
 
         <p
-          className="text-sm sm:text-sm lg:text-base font-medium tracking-wide text-center lg:flex-1"
+          className="text-sm sm:text-sm lg:text-base font-semibold text-center lg:flex-1"
           itemProp="description"
         >
           {safeTitle}

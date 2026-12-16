@@ -25,6 +25,8 @@ import MobileMenu from '@/components/MobileMenu';
 import type { NavItem } from './Navbar/types';
 import { fetchNavItems } from './Navbar/utils/api';
 
+let navItemsCache: NavItem[] | null = null;
+
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const { itemCount } = useCart();
@@ -36,8 +38,8 @@ export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [navItems, setNavItems] = useState<NavItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [navItems, setNavItems] = useState<NavItem[]>(navItemsCache ?? []);
+  const [isLoading, setIsLoading] = useState(navItemsCache === null);
   const [popularProducts, setPopularProducts] = useState<
     { id: string; name: string; price: number; originalPrice?: number; image: string; badge?: string; slug: string; categorySlug: string }[]
   >([]);
@@ -49,8 +51,17 @@ export default function Navbar() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (navItemsCache && navItemsCache.length > 0) {
+      setIsLoading(false);
+      return;
+    }
     fetchNavItems().then((data) => {
-      if (data.length > 0) setNavItems(data);
+      if (data.length > 0) {
+        navItemsCache = data;
+        setNavItems(data);
+      } else if (navItemsCache === null) {
+        navItemsCache = [];
+      }
       setIsLoading(false);
     });
   }, []);
@@ -157,14 +168,14 @@ export default function Navbar() {
         <div className="max-w-9xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 lg:h-14">
             {/* Left: Mobile menu + Search */}
-            <div className="flex items-center lg:hidden gap-3">
+            <div className="flex flex-1 items-center gap-3 lg:hidden">
               <button
                 type="button"
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                 className="text-zinc-600 hover:text-zinc-900 transition-colors"
                 aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
               >
-                {isMenuOpen ? <HiXMark className="h-6 w-6" /> : <HiBars3 className="h-6 w-6" />}
+                {isMenuOpen ? <HiXMark className="h-7 w-7" /> : <HiBars3 className="h-7 w-7" />}
               </button>
               <button
                 type="button"
@@ -172,14 +183,14 @@ export default function Navbar() {
                 onClick={() => setIsSearchOpen((prev) => !prev)}
                 aria-label="Search"
               >
-                <HiMagnifyingGlass className="h-5 w-5 lg:h-6 lg:w-6" />
+                <HiMagnifyingGlass className="h-7 w-7 lg:h-6 lg:w-6" />
               </button>
             </div>
 
             {/* Center: Logo */}
             <Link
               href="/"
-              className="flex items-center"
+              className="flex flex-1 items-center justify-center lg:flex-none lg:mt-2"
               onClick={handleCloseAllMenus}
             >
               <Image
@@ -193,7 +204,7 @@ export default function Navbar() {
             </Link>
 
             {/* Right: Icons */}
-            <div className="flex items-center gap-4">
+            <div className="flex flex-1 items-center justify-end gap-0 sm:gap-3 lg:flex-none lg:gap-4">
               {/* Desktop Search */}
               <button
                 type="button"
@@ -201,7 +212,7 @@ export default function Navbar() {
                 onClick={() => setIsSearchOpen((prev) => !prev)}
                 aria-label="Search"
               >
-                <HiMagnifyingGlass className="h-5 w-5 lg:h-6 lg:w-6" />
+                <HiMagnifyingGlass className="h-7 w-7 lg:h-6 lg:w-6" />
               </button>
 
               {/* User */}
@@ -217,11 +228,11 @@ export default function Navbar() {
                 >
                   <button
                     type="button"
-                    className="flex items-center gap-1 text-zinc-600 hover:text-zinc-900 transition-colors p-2"
+                    className="flex items-center gap-1 text-zinc-600 hover:text-zinc-900 transition-colors p-1 lg:p-2"
                     onClick={() => setIsUserDropdownOpen((prev) => !prev)}
                     aria-label="User menu"
                   >
-                    <CiUser className="h-5 w-5 lg:h-6 lg:w-6" strokeWidth={0.5} />
+                    <CiUser className="h-7 w-7 lg:h-6 lg:w-6" strokeWidth={0.5} />
                     <HiChevronDown className="h-3 w-3" />
                   </button>
 
@@ -298,11 +309,11 @@ export default function Navbar() {
               ) : (
                 <Link
                   href="/login"
-                  className="text-zinc-600 hover:text-zinc-900 transition-colors p-2"
+                  className="text-zinc-600 hover:text-zinc-900 transition-colors p-1 lg:p-2"
                   onClick={handleCloseAllMenus}
                   aria-label="Login"
                 >
-                  <CiUser className="h-5 w-5 lg:h-6 lg:w-6" strokeWidth={0.5} />
+                  <CiUser className="h-7 w-7 lg:h-6 lg:w-6" strokeWidth={0.5} />
                 </Link>
               )}
 
@@ -310,10 +321,10 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setIsCartOpen(true)}
-                className="text-zinc-600 hover:text-zinc-900 transition-colors p-2"
+                className="text-zinc-600 hover:text-zinc-900 transition-colors p-1 lg:p-2"
                 aria-label="Shopping cart"
               >
-                <span className="text-sm font-medium tabular-nums">
+                <span className="text-base font-medium tabular-nums lg:text-sm">
                   Cart ({itemCount})
                 </span>
               </button>
@@ -337,12 +348,12 @@ export default function Navbar() {
                 >
                   <Link
                     href={item.href}
-                    className="text-base font-medium text-zinc-600 hover:text-zinc-900 transition-colors py-3 inline-flex items-center gap-2"
+                    className="bound-regular text-sm lg:text-[15px] font-medium text-zinc-600 hover:text-zinc-900 transition-colors py-3 inline-flex items-center gap-1.5"
                     onClick={handleCloseAllMenus}
                   >
                     {item.name}
                     {item.columns.length > 0 && (
-                      <HiChevronDown className="h-4 w-4 transition-transform" />
+                      <HiChevronDown className="h-3.5 w-3.5 transition-transform" />
                     )}
                   </Link>
                 </div>
@@ -364,15 +375,15 @@ export default function Navbar() {
             onMouseEnter={() => setActiveDropdown(activeDropdown)}
             onMouseLeave={() => setActiveDropdown(null)}
           >
-            <div className="max-w-9xl px-4 sm:px-6 lg:px-8 py-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 justify-items-center">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-x-14 gap-y-8">
                 {navItems
                   .find((item) => item.name === activeDropdown)
                   ?.columns.map((column) => (
                     <div key={column.title}>
                       <Link
                         href={column.href || '#'}
-                        className="text-base font-semibold text-zinc-600 uppercase tracking-wider mb-4 block hover:text-[#D4AF37] transition-colors"
+                        className="bound-regular text-sm lg:text-[15px] font-semibold text-zinc-600 uppercase tracking-wider mb-4 block hover:text-[#D4AF37] transition-colors"
                         onClick={handleCloseAllMenus}
                       >
                         {column.title}
@@ -382,7 +393,7 @@ export default function Navbar() {
                           <li key={link.href}>
                             <Link
                               href={link.href}
-                              className="text-base text-zinc-600 hover:text-zinc-900 transition-colors"
+                              className="text-sm lg:text-[15px] text-zinc-600 hover:text-zinc-900 transition-colors"
                               onClick={handleCloseAllMenus}
                             >
                               {link.label}

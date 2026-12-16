@@ -16,7 +16,7 @@ export default function NewsletterSignup() {
   };
 
   return (
-    <section className="w-full bg-white px-5 py-10 text-[#071a2b] sm:px-8 md:px-10 lg:px-[18px] lg:py-9">
+    <section className="w-full bg-gray-100 px-5 py-10 text-[#071a2b] sm:px-8 md:px-10 lg:px-[18px] lg:py-9 mt-5">
       <div className="w-full">
         {/* Heading */}
         <h2 className="text-[28px] font-normal leading-[1.15] tracking-[-0.03em] sm:text-[32px] md:text-[36px]">

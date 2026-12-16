@@ -45,14 +45,14 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'Privacy Policy',
       description:
         "Read RaphArch's privacy policy to learn how we collect, use, and protect your personal information.",
-      url: `${process.env.NEXT_PUBLIC_SITE_URL}/privacy`,
+      path: '/privacy',
     });
   }
 
   return generateSEOMetadata({
     title: page.metaTitle || page.title,
     description: page.metaDescription || `Read ${page.title} for RaphArch.`,
-    url: `${process.env.NEXT_PUBLIC_SITE_URL}/privacy`,
+    path: '/privacy',
   });
 }
 
