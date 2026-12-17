@@ -8,9 +8,44 @@ import {
   sendSuccess,
 } from '../utils';
 
+const TURNSTILE_VERIFY_URL =
+  'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+async function verifyTurnstileToken(token: string, remoteIp?: string): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) return true; // not configured => don't block
+
+  if (!token) return false;
+
+  const formData = new URLSearchParams();
+  formData.append('secret', secret);
+  formData.append('response', token);
+  if (remoteIp) formData.append('remoteip', remoteIp);
+
+  const verifyRes = await fetch(TURNSTILE_VERIFY_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: formData.toString(),
+  });
+
+  const outcome = (await verifyRes.json()) as { success?: boolean };
+  return outcome?.success === true;
+}
+
 export const submitContact: RequestHandler = asyncHandler(
   async (req: Request, res: Response) => {
-    const { name, email, subject, message } = req.body;
+    const { name, email, subject, message, turnstileToken } = req.body;
+
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const ip = typeof forwardedFor === 'string' ? forwardedFor.split(',')[0]?.trim() : req.ip;
+    const turnstileOk = await verifyTurnstileToken(
+      typeof turnstileToken === 'string' ? turnstileToken : '',
+      ip
+    );
+    if (!turnstileOk) {
+      sendBadRequest(res, 'Security verification failed. Please try again.');
+      return;
+    }
 
     const submission = await contactRepository.create({
       name,

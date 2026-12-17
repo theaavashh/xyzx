@@ -3,8 +3,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Send, CheckCircle, Mail, Phone } from 'lucide-react';
+import Turnstile from '@/components/ui/Turnstile';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:9999';
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 interface ContactPageData {
   pageTitle: string | null;
@@ -34,6 +36,8 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const [pageData, setPageData] = useState<ContactPageData | null>(null);
 
@@ -56,6 +60,12 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
+
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setError('Please complete the security check before sending your message.');
+      return;
+    }
+
     setSubmitting(true);
 
     const form = e.currentTarget;
@@ -71,18 +81,25 @@ export default function ContactPage() {
           phone: formData.get('phone'),
           subject: formData.get('subject'),
           message: formData.get('message'),
+          turnstileToken: turnstileToken || undefined,
         }),
       });
 
       if (response.ok) {
         setSubmitted(true);
+        setTurnstileToken('');
+        setTurnstileKey((k) => k + 1);
         form.reset();
       } else {
         const err = await response.json().catch(() => null);
         setError(err?.message || 'Failed to send message. Please try again.');
+        setTurnstileToken('');
+        setTurnstileKey((k) => k + 1);
       }
     } catch {
       setError('Network error. Please try again.');
+      setTurnstileToken('');
+      setTurnstileKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -210,6 +227,17 @@ export default function ContactPage() {
                   />
                 </div>
 
+                {TURNSTILE_SITE_KEY && (
+                  <Turnstile
+                    key={turnstileKey}
+                    siteKey={TURNSTILE_SITE_KEY}
+                    onVerify={(token) => setTurnstileToken(token)}
+                    onExpire={() => setTurnstileToken('')}
+                    onError={() => setTurnstileToken('')}
+                    className="min-h-[65px]"
+                  />
+                )}
+
                 {error && (
                   <p className="text-sm text-red-500 bg-red-50/50 rounded-lg px-3 py-2">
                     {error}
@@ -218,7 +246,7 @@ export default function ContactPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || (!!TURNSTILE_SITE_KEY && !turnstileToken)}
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-black text-white text-sm font-medium rounded-lg hover:bg-black/80 transition-all duration-300 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />

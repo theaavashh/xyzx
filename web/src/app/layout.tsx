@@ -12,6 +12,7 @@ import { LenisProvider } from '@/components/LenisProvider';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import MetaPixel from '@/components/MetaPixel';
+import TurnstileGate from '@/components/TurnstileGate';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -120,6 +121,7 @@ export default function RootLayout({
           <BannerHeightProvider>
             <AuthProvider>
               <CartProvider>
+                <TurnstileGate />
                 <TopBanner />
                 <ConditionalLayout>{children}</ConditionalLayout>
                 {/* <WhatsAppButton /> */}

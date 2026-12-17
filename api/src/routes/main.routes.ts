@@ -46,6 +46,7 @@ import shippingRoutes from './shipping.routes.di.js';
 import storeRoutes from './store.routes.di.js';
 import storeLocationRoutes from './store-location.routes';
 import contactRoutes from './contact.routes';
+import turnstileRoutes from './turnstile.routes';
 import contactPageRoutes from './contact-page.routes';
 import attributeOptionRoutes from './attribute-option.routes';
 import promotionalBannerRoutes from './promotional-banner.routes';
@@ -72,6 +73,7 @@ router.use('/orders', orderRoutes);
 router.use('/cart', cartRoutes);
 router.use('/faqs', faqRoutes);
 router.use('/contact', contactRoutes);
+router.use('/turnstile', turnstileRoutes);
 router.use('/attribute-options', attributeOptionRoutes);
 
 // Public read-only routes for storefront
